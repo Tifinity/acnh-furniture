@@ -4,6 +4,8 @@ const BUILTIN = JSON.parse($("catalog").textContent);
 const STORAGE_KEY = "acnh-furniture:owned:v1";
 const DB_NAME = "acnh-furniture-catalog";
 const dataInputs = ["ownership", "version", "size", "channel", "theme", "sort"];
+const phone = matchMedia("(max-width: 760px)");
+const phoneSelects = [...document.querySelectorAll("[data-phone-filter]")];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 
 function readOwned(value) {
@@ -55,6 +57,64 @@ function dataStorage(mode, value) {
   });
 }
 
+function syncPhoneFilters() {
+  for (const select of phoneSelects) {
+    const key = select.dataset.phoneFilter;
+    const value = filters[key];
+    const active = key === "sort" ? value !== "name" : Boolean(value);
+    select.value = value;
+    const label = select.parentElement;
+    label.toggleAttribute("data-active", active);
+    label.firstElementChild.textContent = active ? select.selectedOptions[0]?.textContent || select.dataset.label : select.dataset.label;
+  }
+  const color = $("phone-color-toggle");
+  color.toggleAttribute("data-active", filters.colors.size > 0);
+  color.firstElementChild.textContent = filters.colors.size ? `颜色 ${filters.colors.size}` : "颜色";
+}
+
+function applyFilter(key, value) {
+  filters[key] = value;
+  if (key === "category") {
+    for (const chip of $("categories").querySelectorAll("button")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.category === value));
+    }
+  } else {
+    $(key).value = value;
+    if (key === "ownership") updateOwnedBadge();
+  }
+  syncPhoneFilters();
+  page = 1;
+  renderResults(true);
+}
+
+function placePhoneControls() {
+  const search = $("search-form");
+  const wishlistButton = $("wishlist-open");
+  const colorOptions = $("colors");
+  const focused = document.activeElement;
+  if (phone.matches) {
+    $("phone-search-dock").append(search, wishlistButton);
+    $("phone-color-options").append(colorOptions);
+  } else {
+    const menu = $("phone-color-menu");
+    if (menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
+    $("desktop-search").append(search);
+    $("desktop-actions").insertBefore(wishlistButton, $("owned-open"));
+    $("desktop-color-options").append(colorOptions);
+  }
+  $("query").placeholder = phone.matches ? "搜索物品" : "搜索简中、英文、日文名称";
+  if (focused === $("query") || focused === wishlistButton) focused.focus({ preventScroll: true });
+  positionPhoneDock();
+}
+
+function positionPhoneDock() {
+  const viewport = window.visualViewport;
+  const editing = phone.matches && document.activeElement === $("query");
+  const inset = editing && viewport && viewport.scale === 1
+    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)) : 0;
+  $("phone-search-dock").style.setProperty("--keyboard-inset", `${inset}px`);
+}
+
 function setPack(newPack, imported = false) {
   pack = newPack;
   byId = new Map(pack.items.map(item => [item.id, item]));
@@ -88,6 +148,15 @@ function setPack(newPack, imported = false) {
   $("categories").innerHTML = listCategories.map(([key, label, count]) =>
     `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${label}<small>${formatNumber.format(count)}</small></button>`
   ).join("");
+  for (const select of phoneSelects) {
+    const key = select.dataset.phoneFilter;
+    if (key === "category") {
+      select.innerHTML = listCategories.map(([id, label]) => option(id, id ? label : "全部类别")).join("");
+    } else {
+      select.replaceChildren(...Array.from($(key).options, entry => new Option(entry.textContent, entry.value)));
+    }
+  }
+  syncPhoneFilters();
   $("data-version").textContent = `游戏版本 ${pack.gameVersion} · ${formatNumber.format(pack.items.length)} 件物品`;
   const furnitureCount = pack.items.filter(item => FURNITURE.has(item.category)).length;
   $("footer-count").textContent = `家具口径 ${formatNumber.format(furnitureCount)} 件 · 非官方玩家工具`;
@@ -115,14 +184,20 @@ function cardHTML(item, variant) {
     <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false" aria-label="查看${esc(name)}详情">
       <span class="card-kind">${esc(item.subtype || CATEGORY[item.category])}</span>
       ${footprint(item, variant)}${itemImage(item, variant)}
-      ${marked ? '<span class="card-owned">已拥有</span>' : ""}
+      <span class="card-owned"${marked ? "" : " hidden"}>已拥有</span>
     </button>
     <div class="card-inner">
-      <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false">${esc(name)}</button></h3>
+      <div class="card-name"><h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false">${esc(name)}</button></h3>
+        <span class="card-phone-names">
+          ${item.cn && item.en !== name ? `<span lang="en" title="${esc(item.en)}">${esc(item.en)}</span>` : ""}
+          ${item.ja && item.ja !== name ? `<span lang="ja" title="${esc(item.ja)}">${esc(item.ja)}</span>` : ""}
+        </span>
+      </div>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
       <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
-        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单">加入</button>
+        <button class="card-own button outline" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="拥有${esc(name)}" aria-pressed="${marked}">拥有</button>
+        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单"><span class="card-add-desktop">加入</span><span class="card-add-phone">订购</span></button>
       </div>
     </div>
   </article>`;
@@ -152,9 +227,10 @@ function resetFilters() {
   dataInputs.forEach(id => { $(id).value = filters[id]; });
   for (const button of $("colors").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
   for (const button of $("categories").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.category === ""));
+  syncPhoneFilters();
   page = 1;
   renderResults(true);
-  releaseBubbles($("reset"));
+  releaseBubbles(phone.matches ? $("phone-reset") : $("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -387,20 +463,39 @@ function saveOwned() {
   }
 }
 
-function toggleOwned() {
-  const item = byId.get(detailState.id);
-  const variant = item.variants.find(candidate => candidate.id === detailState.variant);
+function toggleOwnership(item, variant) {
   const key = ownedKey(item, variant);
   const marked = !owned.has(key);
   if (marked) owned.add(key);
   else owned.delete(key);
   const saved = saveOwned();
+  updateOwnedBadge();
+  return { marked, saved };
+}
+
+function toggleOwned() {
+  const item = byId.get(detailState.id);
+  const variant = item.variants.find(candidate => candidate.id === detailState.variant);
+  const { marked, saved } = toggleOwnership(item, variant);
   markDetailState(item, variant);
   if (marked) releaseBubbles($("detail-owned"));
   popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
-  updateOwnedBadge();
   renderResults();
+}
+
+function toggleCardOwned(item, variant, button) {
+  const { marked, saved } = toggleOwnership(item, variant);
+  $("phone-owned-status").textContent = saved ? "" : "标记未能保存到此浏览器。";
+  if (filters.ownership) {
+    renderResults();
+    const next = $("cards").querySelector(`[data-catalog-item="${CSS.escape(item.id)}"] .card-own`);
+    (next || $("results")).focus({ preventScroll: true });
+  } else {
+    button.setAttribute("aria-pressed", String(marked));
+    button.closest(".card").querySelector(".card-owned").hidden = !marked;
+    if (marked) releaseBubbles(button);
+  }
 }
 
 function downloadFile(name, content, type) {
@@ -482,20 +577,15 @@ document.addEventListener("keydown", event => {
     $("query").focus();
   }
 });
-for (const id of dataInputs) $(id).addEventListener("change", event => {
-  filters[id] = event.target.value;
-  if (id === "ownership") updateOwnedBadge();
-  page = 1;
-  renderResults(true);
-});
+for (const id of dataInputs) $(id).addEventListener("change", event => applyFilter(id, event.target.value));
+for (const select of phoneSelects) {
+  select.addEventListener("change", () => applyFilter(select.dataset.phoneFilter, select.value));
+}
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
-  filters.category = button.dataset.category;
-  for (const chip of $("categories").querySelectorAll("button")) chip.setAttribute("aria-pressed", String(chip === button));
   releaseBubbles(button);
-  page = 1;
-  renderResults(true);
+  applyFilter("category", button.dataset.category);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
   `<button type="button" class="color-option" data-color="${key}" aria-pressed="false"><span aria-hidden="true" class="swatch" style="background:${tint}"></span>${label}</button>`
@@ -508,16 +598,20 @@ $("colors").addEventListener("click", event => {
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
   if (filters.colors.has(color)) releaseBubbles(button);
+  syncPhoneFilters();
   page = 1;
   renderResults(true);
 });
 $("reset").addEventListener("click", resetFilters);
+$("phone-reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
   const button = event.target.closest("[data-item]");
   if (!button) return;
-  if (button.classList.contains("card-add")) {
+  if (button.classList.contains("card-add") || button.classList.contains("card-own")) {
     const item = byId.get(button.dataset.item);
-    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant), button);
+    const variant = item.variants.find(entry => entry.id === button.dataset.variant);
+    if (button.classList.contains("card-own")) toggleCardOwned(item, variant, button);
+    else openWishlist(item, variant, button);
     return;
   }
   openItem(button.dataset.item, button.dataset.variant, button);
@@ -527,15 +621,11 @@ $("pagination").addEventListener("click", event => {
   if (!button) return;
   page = Number(button.dataset.page);
   renderResults(true);
-  $("results-count").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+  $("results").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
-  filters.ownership = filters.ownership === "owned" ? "" : "owned";
-  $("ownership").value = filters.ownership;
-  page = 1;
-  updateOwnedBadge();
   releaseBubbles($("owned-open"));
-  renderResults(true);
+  applyFilter("ownership", filters.ownership === "owned" ? "" : "owned");
 });
 $("close-detail").addEventListener("click", closeDetail);
 $("detail").addEventListener("cancel", event => {
@@ -621,7 +711,12 @@ $("restore-data").addEventListener("click", async () => {
     previewMessage("当前页面已恢复内置数据。浏览器未能清除已保存的导入数据。");
   }
 });
-if (matchMedia("(max-width: 760px)").matches) $("filters-panel").open = false;
+phone.addEventListener("change", placePhoneControls);
+window.visualViewport?.addEventListener("resize", positionPhoneDock);
+window.visualViewport?.addEventListener("scroll", positionPhoneDock);
+$("query").addEventListener("focus", positionPhoneDock);
+$("query").addEventListener("blur", positionPhoneDock);
+placePhoneControls();
 setupWishlist();
 setPack(BUILTIN);
 dataStorage("get").then(saved => {

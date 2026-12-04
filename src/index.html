@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#23423a">
   <meta name="description" content="集合啦！动物森友会简体中文图鉴。查看真实物品图，按款式记录拥有状态。">
   <title>动森物品图鉴 · 收藏记录</title>
@@ -14,16 +14,36 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> 动森物品图鉴</a>
-      <div class="top-actions">
+      <div class="top-actions" id="desktop-actions">
         <button id="data-open" class="button quiet" type="button">数据管理</button>
         <button id="wishlist-open" class="button primary" type="button" aria-controls="wishlist" aria-expanded="false">采购清单 <span id="wishlist-count">0</span></button>
         <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
   </header>
+  <div class="phone-search-dock" id="phone-search-dock">
+    <p id="phone-owned-status" role="status"></p>
+  </div>
   <main class="workspace">
+    <nav class="phone-filter-bar" aria-label="筛选和排序">
+      <div class="phone-filter-strip">
+        <label class="phone-filter"><span aria-hidden="true">类别</span><select data-phone-filter="category" data-label="类别" aria-label="类别"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">拥有状态</span><select data-phone-filter="ownership" data-label="拥有状态" aria-label="拥有状态"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">尺寸</span><select data-phone-filter="size" data-label="尺寸" aria-label="占地尺寸"></select></label>
+        <button id="phone-color-toggle" class="phone-filter" type="button" popovertarget="phone-color-menu"><span>颜色</span></button>
+        <label class="phone-filter"><span aria-hidden="true">渠道</span><select data-phone-filter="channel" data-label="渠道" aria-label="获取渠道"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">主题</span><select data-phone-filter="theme" data-label="主题" aria-label="快乐家主题"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">版本</span><select data-phone-filter="version" data-label="版本" aria-label="加入版本"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">排序</span><select data-phone-filter="sort" data-label="排序" aria-label="排序"></select></label>
+        <button id="phone-reset" class="button outline" type="button">清空</button>
+      </div>
+    </nav>
+    <section id="phone-color-menu" class="phone-color-menu" popover aria-label="款式颜色">
+      <div class="phone-color-header"><strong>款式颜色</strong><button class="button outline" type="button" popovertarget="phone-color-menu" popovertargetaction="hide">完成</button></div>
+      <div id="phone-color-options"></div>
+    </section>
     <section class="intro" aria-labelledby="main-title">
-      <div class="intro-copy">
+      <div class="intro-copy" id="desktop-search">
         <p class="intro-meta" id="data-version"></p>
         <h1 id="main-title">动森物品图鉴</h1>
         <p class="intro-caption">查名字、颜色和占地，按款式记录岛上的收藏。</p>
@@ -54,11 +74,11 @@
           <select id="channel"></select>
           <label for="theme">快乐家主题</label>
           <select id="theme"></select>
-          <fieldset><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
+          <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
           <button id="reset" class="button outline" type="button">清空筛选</button>
         </div>
       </details>
-      <section class="results" id="results" aria-label="查询结果">
+      <section class="results" id="results" aria-label="查询结果" tabindex="-1">
         <div class="results-bar">
           <h2 id="results-count" aria-live="polite">正在读取图鉴</h2>
           <label class="sort">排序<select id="sort"><option value="name">中文名称</option><option value="version">最新加入</option><option value="size">占地从小到大</option></select></label>

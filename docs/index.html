@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#23423a">
   <meta name="description" content="集合啦！动物森友会简体中文图鉴。查看真实物品图，按款式记录拥有状态。">
   <title>动森物品图鉴 · 收藏记录</title>
@@ -399,6 +399,134 @@ dialog::backdrop { background: #132d26a0; }
   65% { opacity: .72; }
   to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.08); }
 }
+
+.phone-filter-bar, .phone-search-dock, .phone-color-menu,
+.card-phone-names, .card-own, .card-add-phone { display: none; }
+
+@media (max-width: 760px) {
+  .workspace {
+    --phone-gutter: clamp(.7rem, 3.6vw, 1rem);
+    --phone-toolbar-height: calc(3.55rem + env(safe-area-inset-top, 0px));
+    padding-inline: var(--phone-gutter);
+    padding-bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+  }
+  .topbar, .intro, #categories, #filters-panel, .sort, #footer-count { display: none; }
+  .phone-filter-bar {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    display: block;
+    margin-inline: calc(-1 * var(--phone-gutter));
+    margin-bottom: .6rem;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .phone-filter-strip {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    padding-block: .47rem;
+    padding-inline: max(var(--phone-gutter), env(safe-area-inset-left)) max(var(--phone-gutter), env(safe-area-inset-right));
+  }
+  .phone-filter-strip::-webkit-scrollbar { display: none; }
+  .phone-filter, #phone-reset {
+    flex: 0 0 auto;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    min-height: 40px;
+    max-width: 10.5rem;
+    padding: .32rem .63rem;
+    border: 1px solid #cfdccf;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .875rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .phone-filter::after {
+    content: "";
+    width: .35rem;
+    height: .35rem;
+    flex: 0 0 auto;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .phone-filter > span { overflow: hidden; text-overflow: ellipsis; }
+  .phone-filter[data-active] { border-color: #82a991; background: #e3efe1; color: var(--green-dark); }
+  .phone-filter:focus-within { outline: 2px solid #547c60; outline-offset: 1px; }
+  .phone-filter > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+  .phone-color-menu:popover-open {
+    position: fixed;
+    inset: var(--phone-toolbar-height, calc(3.55rem + env(safe-area-inset-top, 0px))) .7rem auto auto;
+    display: block;
+    width: min(21rem, calc(100vw - 1.4rem));
+    max-height: 60dvh;
+    margin: 0;
+    overflow: auto;
+    padding: .8rem;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 10px 28px #203f333d;
+  }
+  .phone-color-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; }
+  .phone-color-menu .color-option { min-height: 36px; }
+  .phone-search-dock {
+    position: fixed;
+    z-index: 6;
+    inset: auto 0 var(--keyboard-inset, 0px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding: .55rem max(.7rem, env(safe-area-inset-right)) max(.55rem, env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left));
+    box-shadow: 0 -4px 18px #203f3310;
+  }
+  #phone-owned-status:not(:empty) {
+    position: absolute;
+    inset: auto .7rem calc(100% + .38rem) auto;
+    padding: .4rem .65rem;
+    border: 1px solid #cfdccf;
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: .875rem;
+  }
+  #phone-owned-status:empty { display: none; }
+  .phone-search-dock #search-form { min-width: 0; gap: .58rem; border-radius: 999px; }
+  .phone-search-dock #query { min-height: 43px; font-size: 16px; }
+  .phone-search-dock kbd { display: none; }
+  .phone-search-dock #wishlist-open { min-height: 43px; padding-inline: .66rem; border-radius: 999px; white-space: nowrap; }
+  .phone-search-dock #wishlist-count { color: var(--green-dark); }
+  #results { scroll-margin-top: calc(var(--phone-toolbar-height) + .25rem); }
+  .results-bar { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  .card-en, .card-meta, .card-offer, .card-owned, .card-add-desktop { display: none; }
+  .card-name { display: flex; align-items: baseline; gap: .35rem; min-width: 0; margin-bottom: .45rem; }
+  .card-name > h3 { flex: 0 1 auto; min-width: 0; max-width: 72%; }
+  .card-name .detail-link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .card-phone-names { display: grid; flex: 1; min-width: 0; color: #64766e; font-size: .72rem; line-height: 1.23; }
+  .card-phone-names > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .card-bottom { gap: .3rem; padding-top: .34rem; }
+  .card-own, .card-add { border-radius: 999px; min-height: 40px; padding-inline: .52rem; }
+  .card-own { display: inline-flex; font-size: .8rem; }
+  .card-own[aria-pressed="true"] { border-color: #7fa488; background: #e2f0df; color: var(--green-dark); }
+  .card-own[aria-pressed="true"]::before { content: "✓"; color: #317049; }
+  .card-add-phone { display: inline; }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .phone-color-menu:popover-open { animation: bubble-panel-in 240ms cubic-bezier(.18, .76, .33, 1) backwards; }
+}
 </style>
 </head>
 <body>
@@ -406,16 +534,36 @@ dialog::backdrop { background: #132d26a0; }
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> 动森物品图鉴</a>
-      <div class="top-actions">
+      <div class="top-actions" id="desktop-actions">
         <button id="data-open" class="button quiet" type="button">数据管理</button>
         <button id="wishlist-open" class="button primary" type="button" aria-controls="wishlist" aria-expanded="false">采购清单 <span id="wishlist-count">0</span></button>
         <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
   </header>
+  <div class="phone-search-dock" id="phone-search-dock">
+    <p id="phone-owned-status" role="status"></p>
+  </div>
   <main class="workspace">
+    <nav class="phone-filter-bar" aria-label="筛选和排序">
+      <div class="phone-filter-strip">
+        <label class="phone-filter"><span aria-hidden="true">类别</span><select data-phone-filter="category" data-label="类别" aria-label="类别"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">拥有状态</span><select data-phone-filter="ownership" data-label="拥有状态" aria-label="拥有状态"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">尺寸</span><select data-phone-filter="size" data-label="尺寸" aria-label="占地尺寸"></select></label>
+        <button id="phone-color-toggle" class="phone-filter" type="button" popovertarget="phone-color-menu"><span>颜色</span></button>
+        <label class="phone-filter"><span aria-hidden="true">渠道</span><select data-phone-filter="channel" data-label="渠道" aria-label="获取渠道"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">主题</span><select data-phone-filter="theme" data-label="主题" aria-label="快乐家主题"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">版本</span><select data-phone-filter="version" data-label="版本" aria-label="加入版本"></select></label>
+        <label class="phone-filter"><span aria-hidden="true">排序</span><select data-phone-filter="sort" data-label="排序" aria-label="排序"></select></label>
+        <button id="phone-reset" class="button outline" type="button">清空</button>
+      </div>
+    </nav>
+    <section id="phone-color-menu" class="phone-color-menu" popover aria-label="款式颜色">
+      <div class="phone-color-header"><strong>款式颜色</strong><button class="button outline" type="button" popovertarget="phone-color-menu" popovertargetaction="hide">完成</button></div>
+      <div id="phone-color-options"></div>
+    </section>
     <section class="intro" aria-labelledby="main-title">
-      <div class="intro-copy">
+      <div class="intro-copy" id="desktop-search">
         <p class="intro-meta" id="data-version"></p>
         <h1 id="main-title">动森物品图鉴</h1>
         <p class="intro-caption">查名字、颜色和占地，按款式记录岛上的收藏。</p>
@@ -446,11 +594,11 @@ dialog::backdrop { background: #132d26a0; }
           <select id="channel"></select>
           <label for="theme">快乐家主题</label>
           <select id="theme"></select>
-          <fieldset><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
+          <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
           <button id="reset" class="button outline" type="button">清空筛选</button>
         </div>
       </details>
-      <section class="results" id="results" aria-label="查询结果">
+      <section class="results" id="results" aria-label="查询结果" tabindex="-1">
         <div class="results-bar">
           <h2 id="results-count" aria-live="polite">正在读取图鉴</h2>
           <label class="sort">排序<select id="sort"><option value="name">中文名称</option><option value="version">最新加入</option><option value="size">占地从小到大</option></select></label>
@@ -1146,6 +1294,8 @@ const BUILTIN = JSON.parse($("catalog").textContent);
 const STORAGE_KEY = "acnh-furniture:owned:v1";
 const DB_NAME = "acnh-furniture-catalog";
 const dataInputs = ["ownership", "version", "size", "channel", "theme", "sort"];
+const phone = matchMedia("(max-width: 760px)");
+const phoneSelects = [...document.querySelectorAll("[data-phone-filter]")];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 
 function readOwned(value) {
@@ -1197,6 +1347,64 @@ function dataStorage(mode, value) {
   });
 }
 
+function syncPhoneFilters() {
+  for (const select of phoneSelects) {
+    const key = select.dataset.phoneFilter;
+    const value = filters[key];
+    const active = key === "sort" ? value !== "name" : Boolean(value);
+    select.value = value;
+    const label = select.parentElement;
+    label.toggleAttribute("data-active", active);
+    label.firstElementChild.textContent = active ? select.selectedOptions[0]?.textContent || select.dataset.label : select.dataset.label;
+  }
+  const color = $("phone-color-toggle");
+  color.toggleAttribute("data-active", filters.colors.size > 0);
+  color.firstElementChild.textContent = filters.colors.size ? `颜色 ${filters.colors.size}` : "颜色";
+}
+
+function applyFilter(key, value) {
+  filters[key] = value;
+  if (key === "category") {
+    for (const chip of $("categories").querySelectorAll("button")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.category === value));
+    }
+  } else {
+    $(key).value = value;
+    if (key === "ownership") updateOwnedBadge();
+  }
+  syncPhoneFilters();
+  page = 1;
+  renderResults(true);
+}
+
+function placePhoneControls() {
+  const search = $("search-form");
+  const wishlistButton = $("wishlist-open");
+  const colorOptions = $("colors");
+  const focused = document.activeElement;
+  if (phone.matches) {
+    $("phone-search-dock").append(search, wishlistButton);
+    $("phone-color-options").append(colorOptions);
+  } else {
+    const menu = $("phone-color-menu");
+    if (menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
+    $("desktop-search").append(search);
+    $("desktop-actions").insertBefore(wishlistButton, $("owned-open"));
+    $("desktop-color-options").append(colorOptions);
+  }
+  $("query").placeholder = phone.matches ? "搜索物品" : "搜索简中、英文、日文名称";
+  if (focused === $("query") || focused === wishlistButton) focused.focus({ preventScroll: true });
+  positionPhoneDock();
+}
+
+function positionPhoneDock() {
+  const viewport = window.visualViewport;
+  const editing = phone.matches && document.activeElement === $("query");
+  const inset = editing && viewport && viewport.scale === 1
+    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)) : 0;
+  $("phone-search-dock").style.setProperty("--keyboard-inset", `${inset}px`);
+}
+
 function setPack(newPack, imported = false) {
   pack = newPack;
   byId = new Map(pack.items.map(item => [item.id, item]));
@@ -1230,6 +1438,15 @@ function setPack(newPack, imported = false) {
   $("categories").innerHTML = listCategories.map(([key, label, count]) =>
     `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${label}<small>${formatNumber.format(count)}</small></button>`
   ).join("");
+  for (const select of phoneSelects) {
+    const key = select.dataset.phoneFilter;
+    if (key === "category") {
+      select.innerHTML = listCategories.map(([id, label]) => option(id, id ? label : "全部类别")).join("");
+    } else {
+      select.replaceChildren(...Array.from($(key).options, entry => new Option(entry.textContent, entry.value)));
+    }
+  }
+  syncPhoneFilters();
   $("data-version").textContent = `游戏版本 ${pack.gameVersion} · ${formatNumber.format(pack.items.length)} 件物品`;
   const furnitureCount = pack.items.filter(item => FURNITURE.has(item.category)).length;
   $("footer-count").textContent = `家具口径 ${formatNumber.format(furnitureCount)} 件 · 非官方玩家工具`;
@@ -1257,14 +1474,20 @@ function cardHTML(item, variant) {
     <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false" aria-label="查看${esc(name)}详情">
       <span class="card-kind">${esc(item.subtype || CATEGORY[item.category])}</span>
       ${footprint(item, variant)}${itemImage(item, variant)}
-      ${marked ? '<span class="card-owned">已拥有</span>' : ""}
+      <span class="card-owned"${marked ? "" : " hidden"}>已拥有</span>
     </button>
     <div class="card-inner">
-      <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false">${esc(name)}</button></h3>
+      <div class="card-name"><h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false">${esc(name)}</button></h3>
+        <span class="card-phone-names">
+          ${item.cn && item.en !== name ? `<span lang="en" title="${esc(item.en)}">${esc(item.en)}</span>` : ""}
+          ${item.ja && item.ja !== name ? `<span lang="ja" title="${esc(item.ja)}">${esc(item.ja)}</span>` : ""}
+        </span>
+      </div>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
       <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
-        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单">加入</button>
+        <button class="card-own button outline" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="拥有${esc(name)}" aria-pressed="${marked}">拥有</button>
+        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单"><span class="card-add-desktop">加入</span><span class="card-add-phone">订购</span></button>
       </div>
     </div>
   </article>`;
@@ -1294,9 +1517,10 @@ function resetFilters() {
   dataInputs.forEach(id => { $(id).value = filters[id]; });
   for (const button of $("colors").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
   for (const button of $("categories").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.category === ""));
+  syncPhoneFilters();
   page = 1;
   renderResults(true);
-  releaseBubbles($("reset"));
+  releaseBubbles(phone.matches ? $("phone-reset") : $("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -1529,20 +1753,39 @@ function saveOwned() {
   }
 }
 
-function toggleOwned() {
-  const item = byId.get(detailState.id);
-  const variant = item.variants.find(candidate => candidate.id === detailState.variant);
+function toggleOwnership(item, variant) {
   const key = ownedKey(item, variant);
   const marked = !owned.has(key);
   if (marked) owned.add(key);
   else owned.delete(key);
   const saved = saveOwned();
+  updateOwnedBadge();
+  return { marked, saved };
+}
+
+function toggleOwned() {
+  const item = byId.get(detailState.id);
+  const variant = item.variants.find(candidate => candidate.id === detailState.variant);
+  const { marked, saved } = toggleOwnership(item, variant);
   markDetailState(item, variant);
   if (marked) releaseBubbles($("detail-owned"));
   popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
-  updateOwnedBadge();
   renderResults();
+}
+
+function toggleCardOwned(item, variant, button) {
+  const { marked, saved } = toggleOwnership(item, variant);
+  $("phone-owned-status").textContent = saved ? "" : "标记未能保存到此浏览器。";
+  if (filters.ownership) {
+    renderResults();
+    const next = $("cards").querySelector(`[data-catalog-item="${CSS.escape(item.id)}"] .card-own`);
+    (next || $("results")).focus({ preventScroll: true });
+  } else {
+    button.setAttribute("aria-pressed", String(marked));
+    button.closest(".card").querySelector(".card-owned").hidden = !marked;
+    if (marked) releaseBubbles(button);
+  }
 }
 
 function downloadFile(name, content, type) {
@@ -1624,20 +1867,15 @@ document.addEventListener("keydown", event => {
     $("query").focus();
   }
 });
-for (const id of dataInputs) $(id).addEventListener("change", event => {
-  filters[id] = event.target.value;
-  if (id === "ownership") updateOwnedBadge();
-  page = 1;
-  renderResults(true);
-});
+for (const id of dataInputs) $(id).addEventListener("change", event => applyFilter(id, event.target.value));
+for (const select of phoneSelects) {
+  select.addEventListener("change", () => applyFilter(select.dataset.phoneFilter, select.value));
+}
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
-  filters.category = button.dataset.category;
-  for (const chip of $("categories").querySelectorAll("button")) chip.setAttribute("aria-pressed", String(chip === button));
   releaseBubbles(button);
-  page = 1;
-  renderResults(true);
+  applyFilter("category", button.dataset.category);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
   `<button type="button" class="color-option" data-color="${key}" aria-pressed="false"><span aria-hidden="true" class="swatch" style="background:${tint}"></span>${label}</button>`
@@ -1650,16 +1888,20 @@ $("colors").addEventListener("click", event => {
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
   if (filters.colors.has(color)) releaseBubbles(button);
+  syncPhoneFilters();
   page = 1;
   renderResults(true);
 });
 $("reset").addEventListener("click", resetFilters);
+$("phone-reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
   const button = event.target.closest("[data-item]");
   if (!button) return;
-  if (button.classList.contains("card-add")) {
+  if (button.classList.contains("card-add") || button.classList.contains("card-own")) {
     const item = byId.get(button.dataset.item);
-    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant), button);
+    const variant = item.variants.find(entry => entry.id === button.dataset.variant);
+    if (button.classList.contains("card-own")) toggleCardOwned(item, variant, button);
+    else openWishlist(item, variant, button);
     return;
   }
   openItem(button.dataset.item, button.dataset.variant, button);
@@ -1669,15 +1911,11 @@ $("pagination").addEventListener("click", event => {
   if (!button) return;
   page = Number(button.dataset.page);
   renderResults(true);
-  $("results-count").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+  $("results").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
-  filters.ownership = filters.ownership === "owned" ? "" : "owned";
-  $("ownership").value = filters.ownership;
-  page = 1;
-  updateOwnedBadge();
   releaseBubbles($("owned-open"));
-  renderResults(true);
+  applyFilter("ownership", filters.ownership === "owned" ? "" : "owned");
 });
 $("close-detail").addEventListener("click", closeDetail);
 $("detail").addEventListener("cancel", event => {
@@ -1763,7 +2001,12 @@ $("restore-data").addEventListener("click", async () => {
     previewMessage("当前页面已恢复内置数据。浏览器未能清除已保存的导入数据。");
   }
 });
-if (matchMedia("(max-width: 760px)").matches) $("filters-panel").open = false;
+phone.addEventListener("change", placePhoneControls);
+window.visualViewport?.addEventListener("resize", positionPhoneDock);
+window.visualViewport?.addEventListener("scroll", positionPhoneDock);
+$("query").addEventListener("focus", positionPhoneDock);
+$("query").addEventListener("blur", positionPhoneDock);
+placePhoneControls();
 setupWishlist();
 setPack(BUILTIN);
 dataStorage("get").then(saved => {

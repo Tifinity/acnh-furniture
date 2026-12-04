@@ -139,9 +139,6 @@ def acquisition(row, category, tab):
     exchange = as_int(row.get("Exchange Price"))
     price = as_int(row.get("Buy"))
     notes = clean(row.get("Source Notes"))
-    season = clean(row.get("Season/Event"))
-    if season and clean(row.get("Season/Event Exclusive")) == "Yes":
-        notes = " · ".join(filter(None, [notes, season]))
     if row["Internal ID"] == "1323":
         return [offer("shopping", "Nook 购物", "shopping", "bells", 25414, "3.0.3 起可在目录购买。")]
     if row["Internal ID"] == "13821":
@@ -313,6 +310,11 @@ def make_item(tab, id_, variants, localization, recipes, images, events):
         notes = "选择播种时，清单不会自动计入种子或果实。"
     offers = acquisition(row, category, tab)
     version = clean(row.get("Version Added")) or "1.0.0"
+    item_events = []
+    for label in clean(row.get("Season/Event")).split(";"):
+        name = clean(label)
+        if name:
+            item_events.append(events.get(key(name), {"name": name, "north": "", "south": "", "year": ""}))
     return {
         "id": id_,
         "category": category,
@@ -332,7 +334,7 @@ def make_item(tab, id_, variants, localization, recipes, images, events):
         "sell": as_int(row.get("Sell")),
         "hhaPoints": as_int(row.get("HHA Base Points")),
         "catalogStatus": clean(row.get("Catalog")),
-        "events": [events[key(name)] for name in clean(row.get("Season/Event")).split(";") if key(name) in events],
+        "events": item_events,
         "notes": notes,
     }
 

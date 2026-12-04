@@ -165,8 +165,8 @@ dialog::backdrop { background: #132d26a0; }
 .item-detail { position: relative; min-width: 0; padding: .75rem .78rem 1rem; }
 .detail-close { position: absolute; right: 1.32rem; top: 1.23rem; width: 30px; height: 30px; background: #fffc; color: var(--ink); font-size: 1.2rem; border-radius: 10px; z-index: 1; }
 .detail-preview { position: relative; display: grid; place-items: center; padding: .9rem; min-height: 192px; border-radius: 13px; background: radial-gradient(circle, #90a48b60 1px, transparent 1.6px) 0 0 / 14px 14px, #edf3e8; }
-.preview-image { width: min(61%, 174px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 36%; background: #fffff5cc; padding: 12%; }
-.preview-image > .item-image { width: 100%; height: 100%; min-width: 112px; min-height: 112px; max-width: none; max-height: none; }
+.preview-image { width: min(61%, 174px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 36%; background: #fffff5cc; }
+.preview-image > .item-image { width: 82%; height: 82%; }
 .preview-label { position: absolute; font-size: .75rem; font-weight: 700; border-radius: 999px; background: #fffef5; color: #45634e; padding: .17rem .48rem; }
 .style-count { left: .55rem; top: .5rem; }
 .detail-size { left: .55rem; bottom: .53rem; }

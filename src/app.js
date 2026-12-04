@@ -97,6 +97,7 @@ function setPack(newPack, imported = false) {
   renderResults();
   updateOwnedBadge();
   if (detailState) renderDetail();
+  if ($("wishlist").open) renderWishlist();
 }
 
 function swatches(colors, labels = false) {
@@ -120,7 +121,9 @@ function cardHTML(item, variant) {
       <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}">${esc(name)}</button></h3>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
-      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span></div>
+      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
+        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单">加入</button>
+      </div>
     </div>
   </article>`;
 }
@@ -263,6 +266,7 @@ function renderDetail() {
     </div>
     <div class="ownership-actions">
       <button id="detail-owned" class="button primary" type="button" aria-pressed="false"></button>
+      <button id="detail-purchase" class="button outline" type="button">加入清单</button>
       <span id="variant-tally" class="muted"></span>
     </div>
     ${styles > 1 ? `<div class="style-picker">
@@ -312,7 +316,7 @@ function placeDetail() {
     if (dialog.open) dialog.close();
   } else {
     dialog.append(panel);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open && !$("wishlist").open) dialog.showModal();
   }
 }
 
@@ -469,7 +473,13 @@ $("colors").addEventListener("click", event => {
 $("reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
   const button = event.target.closest("[data-item]");
-  if (button) openItem(button.dataset.item, button.dataset.variant, button);
+  if (!button) return;
+  if (button.classList.contains("card-add")) {
+    const item = byId.get(button.dataset.item);
+    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant));
+    return;
+  }
+  openItem(button.dataset.item, button.dataset.variant, button);
 });
 $("pagination").addEventListener("click", event => {
   const button = event.target.closest("[data-page]");
@@ -497,6 +507,11 @@ desktop.addEventListener("change", placeDetail);
 $("detail-content").addEventListener("click", event => {
   if (event.target.closest("#detail-owned")) {
     toggleOwned();
+    return;
+  }
+  if (event.target.closest("#detail-purchase")) {
+    const item = byId.get(detailState.id);
+    openWishlist(item, item.variants.find(variant => variant.id === detailState.variant));
     return;
   }
   const style = event.target.closest("[data-style]");
@@ -555,13 +570,14 @@ $("restore-data").addEventListener("click", async () => {
     await dataStorage("delete");
     selectedData = null;
     setPack(BUILTIN);
-    previewMessage("已恢复内置数据，拥有记录已保留。");
+    previewMessage("已恢复内置数据，拥有记录和采购清单均已保留。");
   } catch {
     setPack(BUILTIN);
     previewMessage("当前页面已恢复内置数据。浏览器未能清除已保存的导入数据。");
   }
 });
 if (matchMedia("(max-width: 760px)").matches) $("filters-panel").open = false;
+setupWishlist();
 setPack(BUILTIN);
 dataStorage("get").then(saved => {
   if (saved && selectedData === null) setPack(validatePack(saved), true);

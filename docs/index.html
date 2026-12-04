@@ -218,6 +218,36 @@ dialog::backdrop { background: #132d26a0; }
   .detail-preview { min-height: 211px; }
   .item-detail { padding: .67rem; }
 }
+
+.card-add { flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--mist); color: var(--green-dark); padding: .29rem .5rem; font-size: .8rem; font-weight: 700; }
+.card-add:hover { background: #dce9d6; }
+#wishlist-count { min-width: 1.45rem; padding-inline: .25rem; border-radius: 9px; background: #c5d8a9; text-align: center; font-variant-numeric: tabular-nums; }
+.wishlist-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; border-block: 0; }
+.purchase-form, .budget { border: 1px solid #d7e5d7; background: #edf4e9; border-radius: 12px; padding: .8rem; }
+.purchase-form h3, .budget h3 { font-size: 1rem; }
+.purchase-fields { display: grid; grid-template-columns: minmax(0, 1fr) 5.75rem; gap: .55rem; margin-block: .55rem .7rem; }
+.purchase-fields label { display: grid; gap: .2rem; font-size: .875rem; font-weight: 650; }
+.purchase-full { grid-column: 1 / -1; }
+.wishlist-drawer input:not([type="file"]) { min-width: 0; min-height: 40px; border: 1px solid #cbd7ce; border-radius: 8px; padding: .35rem .55rem; color: inherit; background: white; }
+#wishlist-status { margin-block: .7rem; font-size: .88rem; }
+#wishlist-status:empty { margin-block: 0; }
+.group-tabs, .group-form, .line-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.group-form { margin-block: .65rem .9rem; }
+#group-name { flex: 1; }
+.list-line { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.line-top { display: flex; gap: .55rem; align-items: center; justify-content: space-between; }
+.line-title { min-width: 0; overflow-wrap: anywhere; }
+.line-title small { display: block; }
+.line-controls { margin-top: .45rem; }
+.line-controls input[type="number"] { width: 75px; }
+.line-controls select { max-width: 100%; }
+.budget { margin-block: .9rem; }
+.budget ul { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding: 0; margin: .35rem 0; list-style: none; }
+.budget strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 440px) {
+  .topbar-inner { flex-wrap: wrap; padding-block: .45rem; }
+  .top-actions .button { white-space: nowrap; }
+}
 </style>
 </head>
 <body>
@@ -227,6 +257,7 @@ dialog::backdrop { background: #132d26a0; }
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> 动森物品图鉴</a>
       <div class="top-actions">
         <button id="data-open" class="button quiet" type="button">数据管理</button>
+        <button id="wishlist-open" class="button primary" type="button">采购清单 <span id="wishlist-count">0</span></button>
         <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
@@ -287,12 +318,36 @@ dialog::backdrop { background: #132d26a0; }
     <div id="detail-content"></div>
     <button id="close-detail" class="close detail-close" type="button" aria-label="关闭详情">×</button>
   </section>
+  <dialog id="wishlist" class="wishlist-drawer" aria-labelledby="wishlist-title">
+    <div class="dialog-top"><h2 id="wishlist-title">分区采购清单</h2><form method="dialog"><button class="close" type="submit" aria-label="关闭清单">×</button></form></div>
+    <div class="dialog-body">
+      <form id="add-purchase" class="purchase-form" hidden>
+        <h3 id="purchase-item"></h3>
+        <div class="purchase-fields">
+          <label>加入分区<select id="group-choice"></select></label>
+          <label>数量<input id="quantity" type="number" min="1" max="9999" step="1" value="1" required></label>
+          <label class="purchase-full">获取渠道<select id="offer-choice"></select></label>
+          <label class="purchase-full" id="purchase-custom">改色费用<select id="custom-choice"></select></label>
+        </div>
+        <button class="button primary" type="submit">确认加入清单</button>
+      </form>
+      <p id="wishlist-status" class="muted" role="status" tabindex="-1"></p>
+      <div id="groups" class="group-tabs" aria-label="采购分区"></div>
+      <form id="add-group" class="group-form"><label class="sr-only" for="group-name">分区名称</label><input id="group-name" placeholder="新分区名称" maxlength="48" required><button class="button outline" type="submit">添加分区</button></form>
+      <div id="list-lines"></div>
+      <section id="budget" class="budget" aria-label="采购预算"></section>
+      <div class="button-row">
+        <button id="export-list" class="button outline" type="button">导出清单备份</button>
+        <label class="button outline file-button">恢复清单备份<input id="import-list" type="file" accept=".json,application/json"></label>
+      </div>
+    </div>
+  </dialog>
   <dialog id="data-dialog" aria-labelledby="data-title">
     <div class="dialog-top"><h2 id="data-title">数据与离线</h2><form method="dialog"><button class="close" type="submit" aria-label="关闭数据管理">×</button></form></div>
     <div class="dialog-body data-body">
       <p id="data-info"></p>
       <a id="offline-download" class="button primary" href="./index.html" download="动森物品图鉴.html">下载离线版 HTML</a>
-      <p class="muted">双击 HTML 即可离线查询。拥有标记保存在当前浏览器。图片联网加载，断网会显示款式色块。</p>
+      <p class="muted">双击 HTML 即可离线查询。拥有标记和采购清单保存在当前浏览器。图片联网加载，断网会显示款式色块。</p>
       <hr>
       <h3>拥有记录</h3>
       <div class="button-row">
@@ -328,7 +383,7 @@ dialog::backdrop { background: #132d26a0; }
 };
 const CURRENCY = {
   bells: "铃钱", miles: "里数", poki: "波奇币", hotel: "旅馆券",
-  hearts: "爱心结晶", points: "狸端机点数",
+  hearts: "爱心结晶", points: "狸端机点数", kits: "改造工具组",
 };
 const CHANNEL = {
   shop: "Nook 商店", shopping: "Nook 购物", diy: "DIY / 烹饪",
@@ -557,6 +612,282 @@ function packFromCSV(text) {
   return validatePack({ schema: 1, gameVersion, items });
 }
 
+const WISHLIST_STORAGE_KEY = "acnh-furniture:wishlist:v1";
+
+function originalList() {
+  return { schema: 1, active: "village", groups: [
+    { id: "village", name: "西南乡村", lines: [] },
+    { id: "museum", name: "博物馆广场", lines: [] },
+    { id: "shopping", name: "东北商业街", lines: [] },
+  ] };
+}
+
+function validateWishlist(value) {
+  const validString = text => typeof text === "string" && text.length > 0 && text.length <= 300;
+  if (!value || value.schema !== 1 || !Array.isArray(value.groups) || !value.groups.length || value.groups.length > 100) {
+    throw new Error("清单备份格式错误。");
+  }
+  const groupIds = new Set();
+  for (const group of value.groups) {
+    if (!group || !validString(group.id) || groupIds.has(group.id) || !validString(group.name) ||
+      !Array.isArray(group.lines) || group.lines.length > 5000) throw new Error("清单分区格式错误。");
+    groupIds.add(group.id);
+    const lineIds = new Set();
+    for (const line of group.lines) {
+      if (!line || ![line.id, line.itemId, line.name, line.variantId, line.offerId].every(validString) ||
+        lineIds.has(line.id) || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 9999 ||
+        !["", "kits", "cyrus"].includes(line.custom)) throw new Error("清单物品或数量格式错误。");
+      lineIds.add(line.id);
+    }
+  }
+  if (!groupIds.has(value.active)) value.active = value.groups[0].id;
+  return value;
+}
+
+function budgetFor(lines, byId) {
+  const costs = new Map();
+  const materials = new Map();
+  let unknown = 0;
+  const add = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
+  for (const line of lines) {
+    const item = byId.get(line.itemId);
+    const offer = item?.offers.find(option => option.id === line.offerId);
+    const variant = item?.variants.find(option => option.id === line.variantId);
+    if (!offer || !variant) {
+      unknown += line.quantity;
+      continue;
+    }
+    if (offer.channel === "diy" && item.materials.length) {
+      const runs = Math.ceil(line.quantity / item.recipeYield);
+      for (const material of item.materials) add(materials, material.name, material.quantity * runs);
+    } else if (offer.price === null) {
+      unknown += line.quantity;
+    } else if (offer.price > 0) {
+      add(costs, offer.currency, offer.price * line.quantity);
+    }
+    if (line.custom === "kits" && Number.isInteger(variant.kits)) add(costs, "kits", variant.kits * line.quantity);
+    if (line.custom === "cyrus" && Number.isInteger(variant.cyrus)) add(costs, "bells", variant.cyrus * line.quantity);
+  }
+  return { costs, materials, unknown };
+}
+
+function offerLabel(offer) {
+  return offer.price === null ? offer.label : `${offer.label} · ${priceLabel(offer)}`;
+}
+
+function materialsHTML(materials) {
+  return materials.map(material => `${esc(material.name)} × ${formatNumber.format(material.quantity)}`).join("、");
+}
+
+function newId() {
+  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+let wishlist = originalList();
+try {
+  const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
+  if (saved) wishlist = validateWishlist(JSON.parse(saved));
+} catch {}
+
+let pendingPurchase = null;
+
+function currentGroup() {
+  return wishlist.groups.find(group => group.id === wishlist.active);
+}
+
+function updateWishlistBadge() {
+  const quantity = wishlist.groups.reduce((total, group) =>
+    total + group.lines.reduce((count, line) => count + line.quantity, 0), 0);
+  $("wishlist-count").textContent = formatNumber.format(quantity);
+}
+
+function saveWishlist(message = "") {
+  try {
+    localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
+  } catch {
+    message = [message, "当前浏览器无法保存，请导出清单备份。"].filter(Boolean).join(" ");
+  }
+  $("wishlist-status").textContent = message;
+  updateWishlistBadge();
+}
+
+function renderBudget(group) {
+  const { costs, materials, unknown } = budgetFor(group.lines, byId);
+  const totals = [...costs].map(([currency, amount]) =>
+    `<li><strong>${formatNumber.format(amount)}</strong> ${esc(CURRENCY[currency] || currency)}</li>`);
+  const supplies = [...materials].sort(([left], [right]) => zhOrder.compare(left, right))
+    .map(([name, quantity]) => ({ name, quantity }));
+  $("budget").innerHTML = `<h3>${esc(group.name)} · 预算</h3>
+    ${totals.length ? `<ul aria-label="货币与改色费用">${totals.join("")}</ul>` : '<p class="muted">暂无已知货币支出。</p>'}
+    ${supplies.length ? `<p><strong>DIY 材料</strong> ${materialsHTML(supplies)}</p>` : ""}
+    ${unknown ? `<p class="muted">${formatNumber.format(unknown)} 件物品的获取成本待核实，未计入总额。</p>` : ""}`;
+}
+
+function renderWishlist() {
+  const group = currentGroup();
+  $("groups").innerHTML = wishlist.groups.map(entry =>
+    `<button type="button" class="chip" data-group="${esc(entry.id)}" aria-pressed="${group.id === entry.id}">${esc(entry.name)}</button>`
+  ).join("");
+  $("group-choice").innerHTML = wishlist.groups.map(entry => option(entry.id, entry.name, entry.id === group.id)).join("");
+  $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
+    const item = byId.get(line.itemId);
+    const variant = item?.variants.find(choice => choice.id === line.variantId);
+    const missingOffer = !item?.offers.some(offer => offer.id === line.offerId);
+    const name = item ? displayName(item) : line.name;
+    const custom = { kits: " · 工作台改色", cyrus: " · 巴猎岛改色" }[line.custom] || "";
+    return `<article class="list-line" data-line="${esc(line.id)}">
+      <div class="line-top"><div class="line-title"><strong>${esc(name)}</strong>
+      <small>${esc(variant ? variantLabel(variant) : "当前数据缺少此款式")}${custom}</small></div>
+      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button></div>
+      <div class="line-controls"><input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量">
+      ${item ? `<select aria-label="${esc(name)}获取渠道">
+        ${missingOffer ? option(line.offerId, "原渠道待核实", true) : ""}
+        ${item.offers.map(offer => option(offer.id, offerLabel(offer), line.offerId === offer.id)).join("")}</select>` : ""}
+      </div></article>`;
+  }).join("") : '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从物品详情选择「加入清单」。</p></div>';
+  renderBudget(group);
+}
+
+function openWishlist(item, variant) {
+  $("wishlist-status").textContent = "";
+  $("add-purchase").reset();
+  pendingPurchase = item && variant ? { itemId: item.id, variantId: variant.id } : null;
+  $("add-purchase").hidden = !pendingPurchase;
+  if (pendingPurchase) {
+    $("purchase-item").textContent = `${displayName(item)} · ${variantLabel(variant)}`;
+    const preferred = item.offers.find(offer => offer.channel === filters.channel) || item.offers[0];
+    $("offer-choice").innerHTML = item.offers.map(offer => option(offer.id, offerLabel(offer), offer === preferred)).join("");
+    const custom = [option("", "无需改色")];
+    if (variant.kits > 0) custom.push(option("kits", `工作台 · ${variant.kits} 个改造工具组`));
+    if (variant.cyrus > 0) custom.push(option("cyrus", `巴猎岛 · ${formatNumber.format(variant.cyrus)} 铃钱`));
+    $("custom-choice").innerHTML = custom.join("");
+    $("purchase-custom").hidden = custom.length === 1;
+  }
+  renderWishlist();
+  if (!$("wishlist").open) $("wishlist").showModal();
+  if (pendingPurchase) $("group-choice").focus();
+}
+
+function selectWishlistGroup(id) {
+  if (!wishlist.groups.some(group => group.id === id)) return;
+  wishlist.active = id;
+  saveWishlist();
+  renderWishlist();
+}
+
+function setupWishlist() {
+  $("wishlist-open").addEventListener("click", () => openWishlist());
+  $("wishlist").addEventListener("close", () => {
+    if ($("wishlist").open) return;
+    pendingPurchase = null;
+    placeDetail();
+  });
+  $("groups").addEventListener("click", event => {
+    const button = event.target.closest("[data-group]");
+    if (button) {
+      selectWishlistGroup(button.dataset.group);
+      $("groups").querySelector('[aria-pressed="true"]').focus();
+    }
+  });
+  $("group-choice").addEventListener("change", event => {
+    selectWishlistGroup(event.target.value);
+  });
+  $("add-group").addEventListener("submit", event => {
+    event.preventDefault();
+    const nameField = $("group-name");
+    const name = nameField.value.trim();
+    if (!name) return;
+    if (wishlist.groups.length >= 100 || wishlist.groups.some(group => group.name === name)) {
+      nameField.setCustomValidity("分区名称重复，或已达到 100 个分区。");
+      nameField.reportValidity();
+      nameField.addEventListener("input", () => nameField.setCustomValidity(""), { once: true });
+      return;
+    }
+    const id = newId();
+    wishlist.groups.push({ id, name, lines: [] });
+    nameField.value = "";
+    selectWishlistGroup(id);
+  });
+  $("add-purchase").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!pendingPurchase) return;
+    const { itemId, variantId } = pendingPurchase;
+    const item = byId.get(itemId);
+    const group = wishlist.groups.find(entry => entry.id === $("group-choice").value);
+    const amount = $("quantity").valueAsNumber;
+    const offerId = $("offer-choice").value;
+    const custom = $("custom-choice").value;
+    if (!group || !item?.variants.some(variant => variant.id === variantId) || !item.offers.some(offer => offer.id === offerId)) {
+      $("wishlist-status").textContent = "物品或分区已变更，请重新选择。";
+      return;
+    }
+    if (!Number.isInteger(amount) || amount < 1 || amount > 9999) return;
+    const matching = group.lines.find(line =>
+      line.itemId === itemId && line.variantId === variantId && line.offerId === offerId && line.custom === custom);
+    if ((matching?.quantity || 0) + amount > 9999 || !matching && group.lines.length >= 5000) {
+      $("wishlist-status").textContent = "超过分区容量或单条 9999 件的数量上限。";
+      return;
+    }
+    if (matching) matching.quantity += amount;
+    else group.lines.push({ id: newId(), itemId, name: displayName(item), variantId, offerId, quantity: amount, custom });
+    wishlist.active = group.id;
+    pendingPurchase = null;
+    $("add-purchase").hidden = true;
+    saveWishlist(`已将 ${amount} 件${displayName(item)}加入${group.name}。`);
+    renderWishlist();
+    $("wishlist-status").focus({ preventScroll: true });
+  });
+  $("list-lines").addEventListener("change", event => {
+    const row = event.target.closest("[data-line]");
+    if (!row) return;
+    const group = currentGroup();
+    const line = group.lines.find(entry => entry.id === row.dataset.line);
+    if (event.target.matches("input[type=number]")) {
+      if (!event.target.checkValidity() || !Number.isInteger(event.target.valueAsNumber)) {
+        event.target.value = line.quantity;
+        return;
+      }
+      line.quantity = event.target.valueAsNumber;
+    } else if (event.target.matches("select")) line.offerId = event.target.value;
+    saveWishlist();
+    renderBudget(group);
+  });
+  $("list-lines").addEventListener("click", event => {
+    const button = event.target.closest(".remove-line");
+    if (!button) return;
+    const group = currentGroup();
+    group.lines = group.lines.filter(line => line.id !== button.closest("[data-line]").dataset.line);
+    saveWishlist();
+    renderWishlist();
+    $("groups").querySelector('[aria-pressed="true"]').focus();
+  });
+  $("export-list").addEventListener("click", () =>
+    downloadFile("动森采购清单备份.json", JSON.stringify(wishlist, null, 2), "application/json"));
+  $("import-list").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error("备份文件超过 15 MB。");
+      const incoming = validateWishlist(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
+      if (!confirm(`恢复备份中的 ${incoming.groups.length} 个分区，并替换当前采购清单？`)) return;
+      wishlist = incoming;
+      saveWishlist(`已恢复 ${incoming.groups.length} 个采购分区。`);
+      renderWishlist();
+    } catch (error) {
+      $("wishlist-status").textContent = `无法恢复清单。 ${error.message}`;
+    }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key !== WISHLIST_STORAGE_KEY) return;
+    try { wishlist = event.newValue ? validateWishlist(JSON.parse(event.newValue)) : originalList(); }
+    catch { return; }
+    updateWishlistBadge();
+    if ($("wishlist").open) renderWishlist();
+  });
+  updateWishlistBadge();
+}
+
 const $ = id => document.getElementById(id);
 const esc = escapeText;
 const BUILTIN = JSON.parse($("catalog").textContent);
@@ -656,6 +987,7 @@ function setPack(newPack, imported = false) {
   renderResults();
   updateOwnedBadge();
   if (detailState) renderDetail();
+  if ($("wishlist").open) renderWishlist();
 }
 
 function swatches(colors, labels = false) {
@@ -679,7 +1011,9 @@ function cardHTML(item, variant) {
       <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}">${esc(name)}</button></h3>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
-      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span></div>
+      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
+        <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入采购清单">加入</button>
+      </div>
     </div>
   </article>`;
 }
@@ -822,6 +1156,7 @@ function renderDetail() {
     </div>
     <div class="ownership-actions">
       <button id="detail-owned" class="button primary" type="button" aria-pressed="false"></button>
+      <button id="detail-purchase" class="button outline" type="button">加入清单</button>
       <span id="variant-tally" class="muted"></span>
     </div>
     ${styles > 1 ? `<div class="style-picker">
@@ -871,7 +1206,7 @@ function placeDetail() {
     if (dialog.open) dialog.close();
   } else {
     dialog.append(panel);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open && !$("wishlist").open) dialog.showModal();
   }
 }
 
@@ -1028,7 +1363,13 @@ $("colors").addEventListener("click", event => {
 $("reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
   const button = event.target.closest("[data-item]");
-  if (button) openItem(button.dataset.item, button.dataset.variant, button);
+  if (!button) return;
+  if (button.classList.contains("card-add")) {
+    const item = byId.get(button.dataset.item);
+    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant));
+    return;
+  }
+  openItem(button.dataset.item, button.dataset.variant, button);
 });
 $("pagination").addEventListener("click", event => {
   const button = event.target.closest("[data-page]");
@@ -1056,6 +1397,11 @@ desktop.addEventListener("change", placeDetail);
 $("detail-content").addEventListener("click", event => {
   if (event.target.closest("#detail-owned")) {
     toggleOwned();
+    return;
+  }
+  if (event.target.closest("#detail-purchase")) {
+    const item = byId.get(detailState.id);
+    openWishlist(item, item.variants.find(variant => variant.id === detailState.variant));
     return;
   }
   const style = event.target.closest("[data-style]");
@@ -1114,13 +1460,14 @@ $("restore-data").addEventListener("click", async () => {
     await dataStorage("delete");
     selectedData = null;
     setPack(BUILTIN);
-    previewMessage("已恢复内置数据，拥有记录已保留。");
+    previewMessage("已恢复内置数据，拥有记录和采购清单均已保留。");
   } catch {
     setPack(BUILTIN);
     previewMessage("当前页面已恢复内置数据。浏览器未能清除已保存的导入数据。");
   }
 });
 if (matchMedia("(max-width: 760px)").matches) $("filters-panel").open = false;
+setupWishlist();
 setPack(BUILTIN);
 dataStorage("get").then(saved => {
   if (saved && selectedData === null) setPack(validatePack(saved), true);

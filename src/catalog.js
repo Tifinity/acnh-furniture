@@ -4,7 +4,7 @@ const CATEGORY = {
 };
 const CURRENCY = {
   bells: "铃钱", miles: "里数", poki: "波奇币", hotel: "旅馆券",
-  hearts: "爱心结晶", points: "狸端机点数",
+  hearts: "爱心结晶", points: "狸端机点数", kits: "改造工具组",
 };
 const CHANNEL = {
   shop: "Nook 商店", shopping: "Nook 购物", diy: "DIY / 烹饪",

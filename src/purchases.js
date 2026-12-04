@@ -109,6 +109,22 @@ function renderBudget(group) {
     ${unknown ? `<p class="muted">${formatNumber.format(unknown)} 件物品的获取成本待核实，未计入总额。</p>` : ""}`;
 }
 
+function purchasePriceNote(offer) {
+  if (!offer || offer.price === null) return "";
+  return offer.price === 0 ? " · 免费" : ` · 单价 ${priceLabel(offer)}`;
+}
+
+function purchaseItemCard(name, item, variant, details, priceNote = "") {
+  const art = item && variant
+    ? footprint(item, variant) + itemImage(item, variant)
+    : '<span class="no-purchase-image">无图</span>';
+  return `<div class="purchase-item-card">
+    <span class="purchase-thumb" aria-hidden="true">${art}</span>
+    <div class="purchase-item-copy"><strong>${esc(name)}</strong>
+    <small>${esc(details.filter(Boolean).join(" · "))}<span class="purchase-unit-price">${esc(priceNote)}</span></small></div>
+  </div>`;
+}
+
 function renderWishlist() {
   const group = currentGroup();
   $("groups").innerHTML = wishlist.groups.map(entry =>
@@ -118,17 +134,26 @@ function renderWishlist() {
   $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
     const item = byId.get(line.itemId);
     const variant = item?.variants.find(choice => choice.id === line.variantId);
-    const missingOffer = !item?.offers.some(offer => offer.id === line.offerId);
+    const selectedOffer = item?.offers.find(offer => offer.id === line.offerId);
+    const original = rawItems.get(line.itemId);
+    const imageVariant = variant || original?.variants.find(choice => choice.id === line.variantId);
+    const artItem = variant ? item : original;
     const name = item ? displayName(item) : line.name;
-    const custom = { kits: " · 工作台改色", cyrus: " · 巴猎岛改色" }[line.custom] || "";
+    const custom = { kits: "工作台改色", cyrus: "巴猎岛改色" }[line.custom];
+    const details = [
+      imageVariant && variantLabel(imageVariant),
+      artItem?.size && sizeText(artItem),
+      custom,
+      !variant && "当前图鉴缺少此款式",
+    ];
     return `<article class="list-line" data-line="${esc(line.id)}">
-      <div class="line-top"><div class="line-title"><strong>${esc(name)}</strong>
-      <small>${esc(variant ? variantLabel(variant) : "当前数据缺少此款式")}${custom}</small></div>
-      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button></div>
-      <div class="line-controls"><input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量">
-      ${item ? `<select aria-label="${esc(name)}获取渠道">
-        ${missingOffer ? option(line.offerId, "原渠道待核实", true) : ""}
-        ${item.offers.map(offer => option(offer.id, offerLabel(offer), line.offerId === offer.id)).join("")}</select>` : ""}
+      ${purchaseItemCard(name, artItem, imageVariant, details, purchasePriceNote(selectedOffer))}
+      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button>
+      <div class="line-controls">
+        <label class="line-quantity">数量 <input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量"></label>
+        ${item ? `<select aria-label="${esc(name)}获取渠道">
+          ${!selectedOffer ? option(line.offerId, "原渠道待核实", true) : ""}
+          ${item.offers.map(offer => option(offer.id, offer.label, line.offerId === offer.id)).join("")}</select>` : ""}
       </div></article>`;
   }).join("") : '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从物品详情选择「加入清单」。</p></div>';
   renderBudget(group);
@@ -140,7 +165,8 @@ function openWishlist(item, variant) {
   pendingPurchase = item && variant ? { itemId: item.id, variantId: variant.id } : null;
   $("add-purchase").hidden = !pendingPurchase;
   if (pendingPurchase) {
-    $("purchase-item").textContent = `${displayName(item)} · ${variantLabel(variant)}`;
+    $("purchase-item").innerHTML = purchaseItemCard(displayName(item), item, variant,
+      [variantLabel(variant), item.size && sizeText(item)]);
     const preferred = item.offers.find(offer => offer.channel === filters.channel) || item.offers[0];
     $("offer-choice").innerHTML = item.offers.map(offer => option(offer.id, offerLabel(offer), offer === preferred)).join("");
     const custom = [option("", "无需改色")];
@@ -151,7 +177,8 @@ function openWishlist(item, variant) {
   }
   renderWishlist();
   if (!$("wishlist").open) $("wishlist").showModal();
-  if (pendingPurchase) $("group-choice").focus();
+  $("wishlist").scrollTop = 0;
+  if (pendingPurchase) $("group-choice").focus({ preventScroll: true });
 }
 
 function selectWishlistGroup(id) {
@@ -234,7 +261,11 @@ function setupWishlist() {
         return;
       }
       line.quantity = event.target.valueAsNumber;
-    } else if (event.target.matches("select")) line.offerId = event.target.value;
+    } else if (event.target.matches("select")) {
+      line.offerId = event.target.value;
+      const offer = byId.get(line.itemId)?.offers.find(choice => choice.id === line.offerId);
+      row.querySelector(".purchase-unit-price").textContent = purchasePriceNote(offer);
+    }
     saveWishlist();
     renderBudget(group);
   });

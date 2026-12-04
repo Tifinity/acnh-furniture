@@ -159,11 +159,12 @@ dialog::backdrop { background: #132d26a0; }
 .card-owned { position: absolute; right: .55rem; bottom: .48rem; padding: .12rem .42rem; color: #1c513d; background: #eff8e9; border: 1px solid #bfdbb9; border-radius: 999px; font-size: .72rem; font-weight: 750; }
 .item-image { grid-area: 1 / 1; object-fit: contain; max-width: 100%; max-height: 100%; }
 .card-graphic > .item-image { width: 100%; height: 94px; }
-.card-graphic > .footprint, .preview-image > .footprint, .style-option > .swatches { grid-area: 1 / 1; }
+.card-graphic > .footprint, .preview-image > .footprint, .purchase-thumb > .footprint, .style-option > .swatches { grid-area: 1 / 1; }
 .card-graphic:has(.item-image[data-loaded]:not([hidden])) > .footprint,
 .preview-image:has(.item-image[data-loaded]:not([hidden])) > .footprint,
+.purchase-thumb:has(.item-image[data-loaded]:not([hidden])) > .footprint,
 .style-option:has(.item-image[data-loaded]:not([hidden])) > .swatches { visibility: hidden; }
-.card-graphic > .item-image:not([data-loaded]), .preview-image > .item-image:not([data-loaded]), .style-option > .item-image:not([data-loaded]) { visibility: hidden; }
+.card-graphic > .item-image:not([data-loaded]), .preview-image > .item-image:not([data-loaded]), .purchase-thumb > .item-image:not([data-loaded]), .style-option > .item-image:not([data-loaded]) { visibility: hidden; }
 .color-dot { display: inline-flex; align-items: center; gap: .22rem; }
 .swatches.labeled { flex-wrap: wrap; justify-content: flex-end; column-gap: .48rem; }
 #owned-open[aria-pressed="true"] { box-shadow: 0 0 0 2px #a0c990; }
@@ -228,23 +229,34 @@ dialog::backdrop { background: #132d26a0; }
 #wishlist-count { min-width: 1.45rem; padding-inline: .25rem; border-radius: 9px; background: #c5d8a9; text-align: center; font-variant-numeric: tabular-nums; }
 .wishlist-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; border-block: 0; }
 .purchase-form, .budget { border: 1px solid #d7e5d7; background: #edf4e9; border-radius: 12px; padding: .8rem; }
-.purchase-form h3, .budget h3 { font-size: 1rem; }
+.budget h3 { font-size: 1rem; }
 .purchase-fields { display: grid; grid-template-columns: minmax(0, 1fr) 5.75rem; gap: .55rem; margin-block: .55rem .7rem; }
 .purchase-fields label { display: grid; gap: .2rem; font-size: .875rem; font-weight: 650; }
 .purchase-full { grid-column: 1 / -1; }
 .wishlist-drawer input:not([type="file"]) { min-width: 0; min-height: 40px; border: 1px solid #cbd7ce; border-radius: 8px; padding: .35rem .55rem; color: inherit; background: white; }
 #wishlist-status { margin-block: .7rem; font-size: .88rem; }
 #wishlist-status:empty { margin-block: 0; }
-.group-tabs, .group-form, .line-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.group-tabs, .group-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
 .group-form { margin-block: .65rem .9rem; }
 #group-name { flex: 1; }
-.list-line { padding: .65rem 0; border-bottom: 1px solid var(--line); }
-.line-top { display: flex; gap: .55rem; align-items: center; justify-content: space-between; }
-.line-title { min-width: 0; overflow-wrap: anywhere; }
-.line-title small { display: block; }
-.line-controls { margin-top: .45rem; }
-.line-controls input[type="number"] { width: 75px; }
-.line-controls select { max-width: 100%; }
+#list-lines { display: grid; gap: .5rem; }
+.list-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .32rem .5rem; padding: .48rem; border: 1px solid var(--line); border-radius: 11px; background: white; }
+.purchase-item-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: .6rem; }
+.purchase-thumb { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 8px; background: #eaf1e7; }
+.purchase-thumb > .item-image { width: 42px; height: 42px; }
+.purchase-thumb > .footprint { max-width: 33px; max-height: 33px; }
+.no-purchase-image { color: var(--muted); font-size: .73rem; }
+.purchase-item-copy { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.purchase-item-copy strong { display: block; font-size: .94rem; }
+.purchase-item-copy small { display: block; margin-top: .16rem; font-size: .78rem; }
+.remove-line { min-height: 34px; padding: .25rem .42rem; }
+.line-controls { grid-column: 1 / -1; display: flex; align-items: center; gap: .4rem; padding-inline-start: calc(48px + .6rem); }
+.line-quantity { display: flex; flex: none; gap: .3rem; align-items: center; color: var(--muted); font-size: .78rem; }
+.wishlist-drawer .line-quantity input { width: 62px; min-height: 34px; padding: .25rem .36rem; font-size: .875rem; }
+.line-controls select { min-width: 0; flex: 1; min-height: 34px; font-size: .82rem; text-overflow: ellipsis; }
+@media (max-width: 420px) {
+  .line-controls { padding-inline-start: 0; }
+}
 .budget { margin-block: .9rem; }
 .budget ul { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding: 0; margin: .35rem 0; list-style: none; }
 .budget strong { font-variant-numeric: tabular-nums; }
@@ -326,7 +338,7 @@ dialog::backdrop { background: #132d26a0; }
     <div class="dialog-top"><h2 id="wishlist-title">分区采购清单</h2><form method="dialog"><button class="close" type="submit" aria-label="关闭清单">×</button></form></div>
     <div class="dialog-body">
       <form id="add-purchase" class="purchase-form" hidden>
-        <h3 id="purchase-item"></h3>
+        <div id="purchase-item"></div>
         <div class="purchase-fields">
           <label>加入分区<select id="group-choice"></select></label>
           <label>数量<input id="quantity" type="number" min="1" max="9999" step="1" value="1" required></label>
@@ -727,6 +739,22 @@ function renderBudget(group) {
     ${unknown ? `<p class="muted">${formatNumber.format(unknown)} 件物品的获取成本待核实，未计入总额。</p>` : ""}`;
 }
 
+function purchasePriceNote(offer) {
+  if (!offer || offer.price === null) return "";
+  return offer.price === 0 ? " · 免费" : ` · 单价 ${priceLabel(offer)}`;
+}
+
+function purchaseItemCard(name, item, variant, details, priceNote = "") {
+  const art = item && variant
+    ? footprint(item, variant) + itemImage(item, variant)
+    : '<span class="no-purchase-image">无图</span>';
+  return `<div class="purchase-item-card">
+    <span class="purchase-thumb" aria-hidden="true">${art}</span>
+    <div class="purchase-item-copy"><strong>${esc(name)}</strong>
+    <small>${esc(details.filter(Boolean).join(" · "))}<span class="purchase-unit-price">${esc(priceNote)}</span></small></div>
+  </div>`;
+}
+
 function renderWishlist() {
   const group = currentGroup();
   $("groups").innerHTML = wishlist.groups.map(entry =>
@@ -736,17 +764,26 @@ function renderWishlist() {
   $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
     const item = byId.get(line.itemId);
     const variant = item?.variants.find(choice => choice.id === line.variantId);
-    const missingOffer = !item?.offers.some(offer => offer.id === line.offerId);
+    const selectedOffer = item?.offers.find(offer => offer.id === line.offerId);
+    const original = rawItems.get(line.itemId);
+    const imageVariant = variant || original?.variants.find(choice => choice.id === line.variantId);
+    const artItem = variant ? item : original;
     const name = item ? displayName(item) : line.name;
-    const custom = { kits: " · 工作台改色", cyrus: " · 巴猎岛改色" }[line.custom] || "";
+    const custom = { kits: "工作台改色", cyrus: "巴猎岛改色" }[line.custom];
+    const details = [
+      imageVariant && variantLabel(imageVariant),
+      artItem?.size && sizeText(artItem),
+      custom,
+      !variant && "当前图鉴缺少此款式",
+    ];
     return `<article class="list-line" data-line="${esc(line.id)}">
-      <div class="line-top"><div class="line-title"><strong>${esc(name)}</strong>
-      <small>${esc(variant ? variantLabel(variant) : "当前数据缺少此款式")}${custom}</small></div>
-      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button></div>
-      <div class="line-controls"><input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量">
-      ${item ? `<select aria-label="${esc(name)}获取渠道">
-        ${missingOffer ? option(line.offerId, "原渠道待核实", true) : ""}
-        ${item.offers.map(offer => option(offer.id, offerLabel(offer), line.offerId === offer.id)).join("")}</select>` : ""}
+      ${purchaseItemCard(name, artItem, imageVariant, details, purchasePriceNote(selectedOffer))}
+      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button>
+      <div class="line-controls">
+        <label class="line-quantity">数量 <input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量"></label>
+        ${item ? `<select aria-label="${esc(name)}获取渠道">
+          ${!selectedOffer ? option(line.offerId, "原渠道待核实", true) : ""}
+          ${item.offers.map(offer => option(offer.id, offer.label, line.offerId === offer.id)).join("")}</select>` : ""}
       </div></article>`;
   }).join("") : '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从物品详情选择「加入清单」。</p></div>';
   renderBudget(group);
@@ -758,7 +795,8 @@ function openWishlist(item, variant) {
   pendingPurchase = item && variant ? { itemId: item.id, variantId: variant.id } : null;
   $("add-purchase").hidden = !pendingPurchase;
   if (pendingPurchase) {
-    $("purchase-item").textContent = `${displayName(item)} · ${variantLabel(variant)}`;
+    $("purchase-item").innerHTML = purchaseItemCard(displayName(item), item, variant,
+      [variantLabel(variant), item.size && sizeText(item)]);
     const preferred = item.offers.find(offer => offer.channel === filters.channel) || item.offers[0];
     $("offer-choice").innerHTML = item.offers.map(offer => option(offer.id, offerLabel(offer), offer === preferred)).join("");
     const custom = [option("", "无需改色")];
@@ -769,7 +807,8 @@ function openWishlist(item, variant) {
   }
   renderWishlist();
   if (!$("wishlist").open) $("wishlist").showModal();
-  if (pendingPurchase) $("group-choice").focus();
+  $("wishlist").scrollTop = 0;
+  if (pendingPurchase) $("group-choice").focus({ preventScroll: true });
 }
 
 function selectWishlistGroup(id) {
@@ -852,7 +891,11 @@ function setupWishlist() {
         return;
       }
       line.quantity = event.target.valueAsNumber;
-    } else if (event.target.matches("select")) line.offerId = event.target.value;
+    } else if (event.target.matches("select")) {
+      line.offerId = event.target.value;
+      const offer = byId.get(line.itemId)?.offers.find(choice => choice.id === line.offerId);
+      row.querySelector(".purchase-unit-price").textContent = purchasePriceNote(offer);
+    }
     saveWishlist();
     renderBudget(group);
   });

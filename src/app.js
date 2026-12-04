@@ -1,77 +1,33 @@
 const $ = id => document.getElementById(id);
 const esc = escapeText;
 const BUILTIN = JSON.parse($("catalog").textContent);
-const STORAGE_KEY = "acnh-furniture:wishlist:v1";
+const STORAGE_KEY = "acnh-furniture:owned:v1";
 const DB_NAME = "acnh-furniture-catalog";
-const dataInputs = ["version", "size", "channel", "theme", "sort"];
+const dataInputs = ["ownership", "version", "size", "channel", "theme", "sort"];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 
-function originalList() {
-  return { schema: 1, active: "village", groups: [
-    { id: "village", name: "西南乡村", lines: [] },
-    { id: "museum", name: "博物馆广场", lines: [] },
-    { id: "shopping", name: "东北商业街", lines: [] },
-  ] };
+function readOwned(value) {
+  if (value?.schema !== 1 || !Array.isArray(value.variants) || value.variants.length > 150000 ||
+      !value.variants.every(pair => Array.isArray(pair) && pair.length === 2 &&
+        pair.every(key => typeof key === "string" && key.length > 0 && key.length <= 300))) {
+    throw new Error("拥有记录格式有误。");
+  }
+  return new Set(value.variants.map(pair => JSON.stringify(pair)));
 }
 
-function validateWishlist(value) {
-  const validString = text => typeof text === "string" && text.length > 0 && text.length <= 300;
-  if (!value || value.schema !== 1 || !Array.isArray(value.groups) || !value.groups.length || value.groups.length > 100) {
-    throw new Error("清单备份格式错误。");
-  }
-  const groupIds = new Set();
-  for (const group of value.groups) {
-    if (!group || !validString(group.id) || groupIds.has(group.id) || !validString(group.name) ||
-      !Array.isArray(group.lines) || group.lines.length > 5000) throw new Error("清单分区格式错误。");
-    groupIds.add(group.id);
-    const lineIds = new Set();
-    for (const line of group.lines) {
-      if (!line || ![line.id, line.itemId, line.name, line.variantId, line.offerId].every(validString) ||
-        lineIds.has(line.id) || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 9999 ||
-        !["", "kits", "cyrus"].includes(line.custom)) throw new Error("清单物品或数量格式错误。");
-      lineIds.add(line.id);
-    }
-  }
-  if (!groupIds.has(value.active)) value.active = value.groups[0].id;
-  return value;
-}
-
-let storageAvailable = true;
-let list = originalList();
+let owned = new Set();
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) list = validateWishlist(JSON.parse(saved));
-} catch (error) {
-  storageAvailable = false;
-}
+  if (saved) owned = readOwned(JSON.parse(saved));
+} catch {}
 
 let pack = BUILTIN;
 let byId = new Map();
 let index = [];
 let selectedData = null;
-let usingImport = false;
-let toastTimeout;
 let detailState = null;
 let page = 1;
-const filters = { query: "", category: "", version: "", size: "", channel: "", theme: "", sort: "name", colors: new Set() };
-
-function toast(message) {
-  $("toast").textContent = message;
-  $("toast").hidden = false;
-  clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => { $("toast").hidden = true; }, 3800);
-}
-
-function saveWishlist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    storageAvailable = true;
-  } catch {
-    storageAvailable = false;
-    toast("浏览器无法保存，请导出清单备份。");
-  }
-  updateWishlistBadge();
-}
+const filters = { query: "", category: "", version: "", size: "", channel: "", theme: "", ownership: "", sort: "name", colors: new Set() };
 
 function dataStorage(mode, value) {
   return new Promise((resolve, reject) => {
@@ -101,7 +57,6 @@ function dataStorage(mode, value) {
 
 function setPack(newPack, imported = false) {
   pack = newPack;
-  usingImport = imported;
   byId = new Map(pack.items.map(item => [item.id, item]));
   index = makeIndex(pack.items);
   const groups = new Map(Object.keys(CATEGORY).map(category => [category, 0]));
@@ -140,40 +95,38 @@ function setPack(newPack, imported = false) {
   $("restore-data").hidden = !imported;
   page = 1;
   renderResults();
-  updateWishlistBadge();
+  updateOwnedBadge();
+  if (detailState) renderDetail();
 }
 
-function swatches(colors) {
-  return `<span class="swatches">${colors.filter(color => Object.hasOwn(COLOR, color)).map(color =>
-    `<span class="swatch" title="${COLOR[color][0]}" aria-label="${COLOR[color][0]}" style="background:${COLOR[color][1]}"></span>`
+function swatches(colors, labels = false) {
+  return `<span class="swatches${labels ? " labeled" : ""}">${colors.filter(color => Object.hasOwn(COLOR, color)).map(color =>
+    `<span class="color-dot"><i class="swatch" aria-hidden="true" style="background:${COLOR[color][1]}"></i>${labels ? COLOR[color][0] + "色" : `<span class="sr-only">${COLOR[color][0]}色</span>`}</span>`
   ).join("")}</span>`;
 }
 
 function cardHTML(item, variant) {
-  const tint = COLOR[variant.colors[0]]?.[1] || "#b8cab7";
-  const [width, height] = item.size || [1, 1];
-  const tileWidth = Math.min(92, 17 * width);
-  const tileHeight = Math.min(62, 17 * height);
+  const marked = owned.has(ownedKey(item, variant));
   const offer = item.offers.find(entry => entry.channel === filters.channel) || item.offers[0];
   const name = displayName(item);
   const accessory = [item.size && sizeText(item), item.version].filter(Boolean).join(" · ");
   return `<article class="card">
-    <div class="card-graphic">
+    <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="查看${esc(name)}详情">
       <span class="card-kind">${esc(item.subtype || CATEGORY[item.category])}</span>
-      <span class="footprint" aria-hidden="true" style="width:${tileWidth}px;height:${tileHeight}px;background:${tint}"></span>
-    </div>
+      ${footprint(item, variant)}${itemImage(item, variant)}
+      ${marked ? '<span class="card-owned">已拥有</span>' : ""}
+    </button>
     <div class="card-inner">
       <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}">${esc(name)}</button></h3>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
-      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
-      <button class="card-add" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="把${esc(name)}加入清单">加入</button></div>
+      <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span></div>
     </div>
   </article>`;
 }
 
 function renderResults() {
-  const results = findResults(index, filters);
+  const results = findResults(index, filters, owned);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   page = Math.min(page, pages);
   $("results-count").textContent = `${formatNumber.format(results.length)} 件物品`;
@@ -187,8 +140,9 @@ function renderResults() {
 }
 
 function resetFilters() {
-  Object.assign(filters, { query: "", category: "", version: "", size: "", channel: "", theme: "", sort: "name" });
+  Object.assign(filters, { query: "", category: "", version: "", size: "", channel: "", theme: "", ownership: "", sort: "name" });
   filters.colors.clear();
+  updateOwnedBadge();
   $("query").value = "";
   dataInputs.forEach(id => { $(id).value = filters[id]; });
   for (const button of $("colors").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
@@ -197,152 +151,220 @@ function resetFilters() {
   renderResults();
 }
 
-function offerLabel(offer) {
-  return offer.price === null ? offer.label : `${offer.label} · ${priceLabel(offer)}`;
+const imageHost = "https://nh-cdn.catalogue.ac/";
+const desktop = matchMedia("(min-width: 960px)");
+const rawItems = new Map(BUILTIN.items.map(item => [item.id, item]));
+let detailTrigger = null;
+
+function validImagePath(path) {
+  return typeof path === "string" && /^[\w-]+\/[\w-]+\.png$/.test(path);
 }
 
-function materialsHTML(materials, multiplier = 1) {
-  return materials.map(material => `${esc(material.name)} × ${formatNumber.format(material.quantity * multiplier)}`).join("、");
+function itemImage(item, variant, label = "", eager = false) {
+  const original = rawItems.get(item.id)?.variants.find(candidate => candidate.id === variant.id);
+  const path = validImagePath(variant.image) ? variant.image : original?.image;
+  return validImagePath(path)
+    ? `<img class="item-image" src="${imageHost}${esc(path)}" alt="${esc(label)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`
+    : "";
 }
 
-function selectedVariant() {
-  return detailState.item.variants.find(variant => variant.id === $("variant-choice").value);
+function footprint(item, variant) {
+  const tint = Object.hasOwn(COLOR, variant.colors[0]) ? COLOR[variant.colors[0]][1] : "#b8cab7";
+  const [width, height] = item.size || [1, 1];
+  return `<span class="footprint" aria-hidden="true" style="width:${Math.min(84, 20 * width)}px;height:${Math.min(64, 20 * height)}px;background:${tint}"></span>`;
 }
 
-function renderVariantInfo() {
-  const variant = selectedVariant();
-  const descriptions = [];
+function markDetailState(item, variant) {
+  const marked = owned.has(ownedKey(item, variant));
+  const tally = item.variants.filter(candidate => owned.has(ownedKey(item, candidate))).length;
+  $("detail-owned").setAttribute("aria-pressed", String(marked));
+  $("detail-owned").textContent = marked ? "取消拥有" : "标记拥有";
+  $("detail-badge").textContent = marked ? "已拥有" : "未拥有";
+  $("detail-badge").classList.toggle("marked", marked);
+  $("variant-tally").textContent = `${tally} / ${item.variants.length} 款已拥有`;
+  for (const button of $("detail-content").querySelectorAll("[data-style]")) {
+    const candidate = item.variants.find(entry => entry.id === button.dataset.style);
+    button.classList.toggle("marked", owned.has(ownedKey(item, candidate)));
+    button.querySelector(".owned-check").hidden = !button.classList.contains("marked");
+  }
+}
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function shortDates(text) {
+  return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/g,
+    (_, month, day) => `${monthNames.indexOf(month) + 1}/${day}`);
+}
+
+function countdown(text) {
+  const match = /^(\d{1,2})\/(\d{1,2})\s*[–—-]\s*(\d{1,2})\/(\d{1,2})$/.exec(text);
+  if (!match) return "";
+  const [, fromMonth, fromDay, toMonth, toDay] = match.map(Number);
+  const today = new Date();
+  const year = today.getFullYear();
+  const dayNumber = (y, m, d) => Date.UTC(y, m - 1, d) / 86400000;
+  const now = dayNumber(year, today.getMonth() + 1, today.getDate());
+  const wraps = toMonth * 100 + toDay < fromMonth * 100 + fromDay;
+  for (const startYear of [year - 1, year, year + 1]) {
+    const from = dayNumber(startYear, fromMonth, fromDay);
+    const to = dayNumber(startYear + Number(wraps), toMonth, toDay);
+    if (now >= from && now <= to) return "进行中";
+    if (from > now) return `还有 ${from - now} 天`;
+  }
+  return "";
+}
+
+function eventHTML(event) {
+  const north = shortDates(event.north);
+  const south = shortDates(event.south);
+  const range = north === south || !south ? north : !north ? south : `北半球 ${north} · 南半球 ${south}`;
+  const status = !event.year && north && north === south ? countdown(north) : "";
+  return `<div class="event-value"><strong>${esc(event.name)}</strong>${range ?
+    `<small>${status ? `<span class="event-status">${status}</span> ` : ""}${event.year ? esc(event.year) + " · " : ""}${esc(range)}</small>` : ""}</div>`;
+}
+
+function detailRow(glyph, label, content, tone = "") {
+  return content ? `<div class="detail-row ${tone}"><dt><span class="row-icon" aria-hidden="true">${glyph}</span>${label}</dt><dd>${content}</dd></div>` : "";
+}
+
+function renderDetail() {
+  const item = byId.get(detailState.id);
+  if (!item) { closeDetail(); return; }
+  const variant = item.variants.find(candidate => candidate.id === detailState.variant) || item.variants[0];
+  detailState.variant = variant.id;
+  const original = rawItems.get(item.id);
+  const catalogStatus = item.catalogStatus ?? original?.catalogStatus;
+  const catalogLabels = {
+    "For sale": "可从目录订购", Seasonal: "活动期间可订购", "Not for sale": "不可从目录订购", "Not in catalog": "目录未收录",
+  };
+  const purchase = [...new Set(item.offers.filter(offer => offer.price > 0).map(priceLabel))].join("、");
+  const materials = item.materials.map(material => `${esc(material.name)} × ${formatNumber.format(material.quantity)}`).join("、");
+  const customize = [];
   if (variant.bodyCustomize || variant.patternCustomize) {
-    descriptions.push(variant.kits !== null ? `工作台 ${variant.kits} 个改造工具组` : "支持工作台改造");
+    customize.push(variant.kits !== null ? `工作台 · ${variant.kits} 个改造工具组` : "支持工作台改造");
   }
-  if (variant.cyrus !== null && variant.cyrus > 0) descriptions.push(`巴猎岛 ${formatNumber.format(variant.cyrus)} 铃钱`);
-  $("variant-info").innerHTML = `${swatches(variant.colors)} ${esc(descriptions.join(" · "))}`;
-  const custom = $("custom-choice");
-  const previous = custom.value;
-  const choices = [["", "无需另算改色"]];
-  if (variant.kits > 0) choices.push(["kits", "计入工作台改色"]);
-  if (variant.cyrus > 0) choices.push(["cyrus", "计入巴猎岛改色"]);
-  custom.innerHTML = choices.map(([value, label]) => option(value, label, previous === value)).join("");
-  $("custom-field").hidden = choices.length === 1;
-}
-
-function renderOfferInfo() {
-  const { item } = detailState;
-  const offer = item.offers.find(choice => choice.id === $("offer-choice").value);
-  const text = [];
-  if (offer.notes) text.push(esc(offer.notes));
-  if (offer.channel === "diy") {
-    text.push(item.materials.length ? materialsHTML(item.materials) : "材料待核实。");
+  if (variant.cyrus > 0) customize.push(`巴猎岛 · ${formatNumber.format(variant.cyrus)} 铃钱`);
+  const displayColors = swatches(variant.colors, true);
+  const points = item.hhaPoints ?? original?.hhaPoints;
+  const notes = [...new Set(item.offers.map(offer => offer.notes).filter(Boolean))];
+  const events = item.events ?? original?.events ?? [];
+  const styles = item.variants.length;
+  $("detail-content").innerHTML = `
+    <div class="detail-preview">
+      <span class="preview-label style-count">${styles} 款样式</span>
+      ${item.size ? `<span class="preview-label detail-size">${esc(sizeText(item))} 格</span>` : ""}
+      <div class="preview-image">${footprint(item, variant)}${itemImage(item, variant, displayName(item), true)}</div>
+      <span class="preview-label detail-badge" id="detail-badge"></span>
+    </div>
+    <div class="detail-title-block">
+      <p class="detail-category">${esc(item.subtype || CATEGORY[item.category])} · ${esc(item.version)}</p>
+      <h2 id="detail-title" tabindex="-1">${esc(displayName(item))}</h2>
+      <p class="detail-names">${esc([item.cn ? item.en : "", item.ja].filter(Boolean).join(" · "))}</p>
+    </div>
+    <div class="ownership-actions">
+      <button id="detail-owned" class="button primary" type="button" aria-pressed="false"></button>
+      <span id="variant-tally" class="muted"></span>
+    </div>
+    ${styles > 1 ? `<div class="style-picker">
+      <p class="style-picker-title">当前款式 <strong>${esc(variantLabel(variant))}</strong></p>
+      <div class="style-options" aria-label="切换款式">${item.variants.map((candidate, index) =>
+        `<button class="style-option" type="button" data-style="${esc(candidate.id)}" aria-pressed="${candidate.id === variant.id}"
+          aria-label="款式 ${index + 1} ${esc(variantLabel(candidate))}" title="${esc(variantLabel(candidate))}">
+          ${swatches(candidate.colors)}${itemImage(item, candidate)}<span class="owned-check" aria-label="已拥有" hidden>✓</span>
+        </button>`).join("")}</div>
+    </div>` : ""}
+    <dl class="detail-fields">
+      ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "))}
+      ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
+      ${detailRow("分", "快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "")}
+      ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")))}
+      ${detailRow("色", "颜色", variant.colors.length ? displayColors : "")}
+      ${detailRow("源", "来源", item.offers.map(offer => esc(offer.label)).join("、"))}
+      ${detailRow("期", "活动", events.map(eventHTML).join(""))}
+      ${detailRow("制", "DIY 材料", materials)}
+      ${detailRow("改", "改色", esc(customize.join("、")))}
+      ${detailRow("系", "系列", esc(item.series))}
+    </dl>
+    ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
+  markDetailState(item, variant);
+  const current = $("detail-content").querySelector('.style-option[aria-pressed="true"]');
+  if (current) {
+    const tray = current.parentElement;
+    tray.scrollLeft = current.offsetLeft - tray.offsetLeft - (tray.clientWidth - current.clientWidth) / 2;
   }
-  $("offer-info").innerHTML = text.join("<br>");
 }
 
-function openItem(id, preferredVariant) {
-  const item = byId.get(id);
-  const preferredOffer = item.offers.find(choice => choice.channel === filters.channel) || item.offers[0];
-  const matchingVariants = variantsFor(item, filters.colors);
-  const spec = [
-    ["分类", [CATEGORY[item.category], item.subtype].filter(Boolean).join(" / ")],
-    ["加入版本", item.version], ["占地", item.size ? sizeText(item) + " 格" : ""],
-    ["快乐家主题", item.themes.join(" / ")], ["系列", item.series],
-    ["卖出价格", item.sell !== null ? formatNumber.format(item.sell) + " 铃钱" : ""],
-  ].filter(([, value]) => value);
-  detailState = { item };
-  $("detail-heading").innerHTML = `<h2 id="detail-title">${esc(displayName(item))}</h2>
-    <p class="muted">${esc([item.cn ? item.en : "", item.ja].filter(Boolean).join(" · "))}</p>`;
-  $("detail-body").innerHTML = `
-    <dl class="detail-specs">${spec.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-    ${item.notes ? `<p class="detail-notes">${esc(item.notes)}</p>` : ""}
-    <form id="add-item" class="detail-form">
-      <div class="form-field"><label for="variant-choice">款式</label><select id="variant-choice">
-      ${item.variants.map(variant => option(variant.id, variantLabel(variant) + (filters.colors.size && matchingVariants.includes(variant) ? " · 符合筛选" : ""), variant.id === preferredVariant)).join("")}</select>
-      <div id="variant-info" class="muted"></div></div>
-      <div class="form-field"><label for="offer-choice">获取渠道</label><select id="offer-choice">
-      ${item.offers.map(offer => option(offer.id, offerLabel(offer), offer.id === preferredOffer.id)).join("")}</select>
-      <p id="offer-info" class="muted"></p></div>
-      <div id="custom-field" class="form-field" hidden><label for="custom-choice">改色费用</label><select id="custom-choice"></select></div>
-      <div class="add-fields">
-        <div class="form-field"><label for="group-choice">加入分区</label><select id="group-choice">${list.groups.map(group => option(group.id, group.name, list.active === group.id)).join("")}</select></div>
-        <div class="form-field"><label for="quantity">数量</label><input id="quantity" type="number" min="1" max="9999" step="1" value="1" required></div>
-      </div>
-      <button class="button primary" type="submit">加入采购清单</button>
-    </form>`;
-  $("variant-choice").addEventListener("change", renderVariantInfo);
-  $("offer-choice").addEventListener("change", renderOfferInfo);
-  $("add-item").addEventListener("submit", addToWishlist);
-  renderVariantInfo();
-  renderOfferInfo();
-  $("detail").showModal();
-}
-
-function newId() {
-  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
-
-function addToWishlist(event) {
-  event.preventDefault();
-  const group = list.groups.find(entry => entry.id === $("group-choice").value);
-  const { item } = detailState;
-  const variantId = $("variant-choice").value;
-  const offerId = $("offer-choice").value;
-  const quantity = $("quantity").valueAsNumber;
-  const custom = $("custom-choice").value;
-  const existing = group.lines.find(line => line.itemId === item.id && line.variantId === variantId && line.offerId === offerId && line.custom === custom);
-  if (existing && existing.quantity + quantity > 9999) {
-    $("quantity").setCustomValidity("该采购条目最多可添加 9999 件。");
-    $("quantity").reportValidity();
-    $("quantity").addEventListener("input", () => $("quantity").setCustomValidity(""), { once: true });
+function placeDetail() {
+  const sidebar = $("detail-sidebar");
+  const dialog = $("detail");
+  const panel = $("item-detail");
+  const showSidebar = Boolean(detailState && desktop.matches);
+  sidebar.hidden = !showSidebar;
+  document.querySelector(".content-layout").classList.toggle("has-detail", showSidebar);
+  if (!detailState) {
+    panel.hidden = true;
+    if (dialog.open) dialog.close();
     return;
   }
-  if (existing) existing.quantity += quantity;
-  else group.lines.push({ id: newId(), itemId: item.id, name: displayName(item), variantId, offerId, quantity, custom });
-  list.active = group.id;
-  saveWishlist();
-  $("detail").close();
-  if (storageAvailable) toast(`已加入${group.name} · ${quantity} 件`);
+  panel.hidden = false;
+  if (showSidebar) {
+    sidebar.append(panel);
+    if (dialog.open) dialog.close();
+  } else {
+    dialog.append(panel);
+    if (!dialog.open) dialog.showModal();
+  }
 }
 
-function currentGroup() {
-  return list.groups.find(group => group.id === list.active);
+function openItem(id, variant, trigger) {
+  const previous = detailState;
+  detailTrigger = trigger;
+  detailState = { id, variant };
+  renderDetail();
+  placeDetail();
+  if (previous?.id !== id) {
+    $("detail-sidebar").scrollTop = 0;
+    $("detail").scrollTop = 0;
+  }
+  $("detail-title").focus({ preventScroll: true });
 }
 
-function updateWishlistBadge() {
-  $("wishlist-count").textContent = formatNumber.format(list.groups.reduce((total, group) =>
-    total + group.lines.reduce((count, line) => count + line.quantity, 0), 0));
+function closeDetail() {
+  detailState = null;
+  placeDetail();
+  if (detailTrigger?.isConnected) detailTrigger.focus({ preventScroll: true });
 }
 
-function renderBudget(group) {
-  const { costs, materials, unknown } = budgetFor(group.lines, byId);
-  const totals = [...costs].map(([currency, amount]) => `<li><strong>${formatNumber.format(amount)}</strong> ${esc(CURRENCY[currency] || currency)}</li>`);
-  const supplies = [...materials].sort(([left], [right]) => zhOrder.compare(left, right))
-    .map(([name, quantity]) => ({ name, quantity }));
-  $("budget").innerHTML = `<h3>${esc(group.name)} · 预算</h3>
-    ${totals.length ? `<ul aria-label="货币与改造费用">${totals.join("")}</ul>` : '<p class="muted">暂无已知货币支出。</p>'}
-    ${supplies.length ? `<p><strong>DIY 材料</strong> ${materialsHTML(supplies)}</p>` : ""}
-    ${unknown ? `<p class="muted">${formatNumber.format(unknown)} 件物品的获取成本待核实，未计入总额。</p>` : ""}`;
+function updateOwnedBadge() {
+  const items = new Set();
+  for (const key of owned) {
+    const [id, variant] = JSON.parse(key);
+    if (byId.get(id)?.variants.some(entry => entry.id === variant)) items.add(id);
+  }
+  $("owned-count").textContent = formatNumber.format(items.size);
+  $("owned-open").setAttribute("aria-pressed", String(filters.ownership === "owned"));
 }
 
-function renderWishlist() {
-  const group = currentGroup();
-  $("groups").innerHTML = list.groups.map(entry =>
-    `<button type="button" class="chip" data-group="${esc(entry.id)}" aria-pressed="${group.id === entry.id}">${esc(entry.name)}</button>`
-  ).join("");
-  $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
-    const item = byId.get(line.itemId);
-    const variant = item?.variants.find(choice => choice.id === line.variantId);
-    const missingOffer = !item?.offers.some(offer => offer.id === line.offerId);
-    const name = item ? displayName(item) : line.name;
-    return `<article class="list-line" data-line="${esc(line.id)}">
-      <div class="line-top"><div class="line-title"><strong>${esc(name)}</strong>
-      <small>${esc(variant ? variantLabel(variant) : "当前数据缺少此款式")}${line.custom === "kits" ? " · 工作台改色" : line.custom === "cyrus" ? " · 巴猎岛改色" : ""}</small></div>
-      <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button></div>
-      <div class="line-controls"><input type="number" min="1" max="9999" step="1" value="${line.quantity}" aria-label="${esc(name)}数量">
-      ${item ? `<select aria-label="${esc(name)}获取渠道">
-        ${missingOffer ? option(line.offerId, "原渠道待核实", true) : ""}
-        ${item.offers.map(offer => option(offer.id, offerLabel(offer), line.offerId === offer.id)).join("")}</select>` : ""}
-      </div></article>`;
-  }).join("") : '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从图鉴打开物品，并选择加入此分区。</p></div>';
-  renderBudget(group);
+function saveOwned() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schema: 1, variants: [...owned].map(key => JSON.parse(key)) }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function toggleOwned() {
+  const item = byId.get(detailState.id);
+  const variant = item.variants.find(candidate => candidate.id === detailState.variant);
+  const key = ownedKey(item, variant);
+  if (owned.has(key)) owned.delete(key);
+  else owned.add(key);
+  const saved = saveOwned();
+  markDetailState(item, variant);
+  if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
+  updateOwnedBadge();
+  renderResults();
 }
 
 function downloadFile(name, content, type) {
@@ -386,12 +408,10 @@ async function previewImport(file) {
     const incoming = new Map(replacement.items.map(item => [item.id, item]));
     const added = replacement.items.filter(item => !byId.has(item.id)).length;
     const dropped = pack.items.filter(item => !incoming.has(item.id)).length;
-    const unavailable = list.groups.flatMap(group => group.lines).filter(line => {
-      const item = incoming.get(line.itemId);
-      return !item?.variants.some(variant => variant.id === line.variantId) || !item?.offers.some(offer => offer.id === line.offerId);
-    }).length;
+    const unavailable = [...owned].map(key => JSON.parse(key)).filter(([id, variant]) =>
+      !incoming.get(id)?.variants.some(choice => choice.id === variant)).length;
     previewMessage(`版本 ${replacement.gameVersion} · ${replacement.items.length} 件。新增 ${added} 件，移除 ${dropped} 件。` +
-      (unavailable ? ` ${unavailable} 条清单记录需要重新核对款式或渠道。` : ""), async () => {
+      (unavailable ? ` ${unavailable} 个已拥有款式将暂时无法在图鉴显示，记录会保留。` : ""), async () => {
       try {
         await dataStorage("put", replacement);
         setPack(replacement, true);
@@ -421,6 +441,7 @@ document.addEventListener("keydown", event => {
 });
 for (const id of dataInputs) $(id).addEventListener("change", event => {
   filters[id] = event.target.value;
+  if (id === "ownership") updateOwnedBadge();
   page = 1;
   renderResults();
 });
@@ -448,7 +469,7 @@ $("colors").addEventListener("click", event => {
 $("reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
   const button = event.target.closest("[data-item]");
-  if (button) openItem(button.dataset.item, button.dataset.variant);
+  if (button) openItem(button.dataset.item, button.dataset.variant, button);
 });
 $("pagination").addEventListener("click", event => {
   const button = event.target.closest("[data-page]");
@@ -457,74 +478,66 @@ $("pagination").addEventListener("click", event => {
   renderResults();
   $("results-count").scrollIntoView({ block: "start", behavior: "instant" });
 });
-$("wishlist-open").addEventListener("click", () => {
-  renderWishlist();
-  $("wishlist").showModal();
+$("owned-open").addEventListener("click", () => {
+  filters.ownership = filters.ownership === "owned" ? "" : "owned";
+  $("ownership").value = filters.ownership;
+  page = 1;
+  updateOwnedBadge();
+  renderResults();
 });
-$("groups").addEventListener("click", event => {
-  const button = event.target.closest("[data-group]");
-  if (!button) return;
-  list.active = button.dataset.group;
-  saveWishlist();
-  renderWishlist();
-});
-$("add-group").addEventListener("submit", event => {
+$("close-detail").addEventListener("click", closeDetail);
+$("detail").addEventListener("cancel", event => {
   event.preventDefault();
-  const name = $("group-name").value.trim();
-  if (!name) return;
-  if (list.groups.length >= 100 || list.groups.some(group => group.name === name)) {
-    $("group-name").setCustomValidity("分区名称重复，或已达到 100 个分区。");
-    $("group-name").reportValidity();
-    $("group-name").addEventListener("input", () => $("group-name").setCustomValidity(""), { once: true });
+  closeDetail();
+});
+$("detail").addEventListener("click", event => {
+  if (event.target === $("detail")) closeDetail();
+});
+desktop.addEventListener("change", placeDetail);
+$("detail-content").addEventListener("click", event => {
+  if (event.target.closest("#detail-owned")) {
+    toggleOwned();
     return;
   }
-  const id = newId();
-  list.groups.push({ id, name, lines: [] });
-  list.active = id;
-  $("group-name").value = "";
-  saveWishlist();
-  renderWishlist();
+  const style = event.target.closest("[data-style]");
+  if (!style) return;
+  detailState.variant = style.dataset.style;
+  renderDetail();
+  $("detail-content").querySelector('.style-option[aria-pressed="true"]')?.focus({ preventScroll: true });
 });
-$("list-lines").addEventListener("change", event => {
-  const row = event.target.closest("[data-line]");
-  if (!row) return;
-  const group = currentGroup();
-  const line = group.lines.find(entry => entry.id === row.dataset.line);
-  if (event.target.matches("input[type=number]")) {
-    if (!event.target.checkValidity() || !Number.isInteger(event.target.valueAsNumber)) {
-      event.target.value = line.quantity;
-      return;
-    }
-    line.quantity = event.target.valueAsNumber;
-  }
-  if (event.target.matches("select")) line.offerId = event.target.value;
-  saveWishlist();
-  renderBudget(group);
+document.addEventListener("load", event => {
+  if (event.target.matches?.(".item-image")) event.target.dataset.loaded = "";
+}, true);
+document.addEventListener("error", event => {
+  if (event.target.matches?.(".item-image")) event.target.hidden = true;
+}, true);
+$("export-owned").addEventListener("click", () => {
+  downloadFile("动森拥有记录.json", JSON.stringify({ schema: 1, variants: [...owned].map(key => JSON.parse(key)) }), "application/json");
 });
-$("list-lines").addEventListener("click", event => {
-  const button = event.target.closest(".remove-line");
-  if (!button) return;
-  const group = currentGroup();
-  group.lines = group.lines.filter(line => line.id !== button.closest("[data-line]").dataset.line);
-  saveWishlist();
-  renderWishlist();
-});
-$("export-list").addEventListener("click", () =>
-  downloadFile("动森采购清单备份.json", JSON.stringify(list, null, 2), "application/json"));
-$("import-list").addEventListener("change", async event => {
+$("import-owned").addEventListener("change", async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
   try {
-    if (file.size > 15 * 1024 * 1024) throw new Error("备份文件超过 15 MB。");
-    const incoming = validateWishlist(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
-    if (!confirm(`恢复备份中的 ${incoming.groups.length} 个分区，并替换当前清单？`)) return;
-    list = incoming;
-    saveWishlist();
-    renderWishlist();
+    if (file.size > 12 * 1024 * 1024) throw new Error("备份文件超过 12 MB。");
+    const incoming = readOwned(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
+    owned = new Set([...owned, ...incoming]);
+    $("owned-import-status").textContent = saveOwned() ?
+      `已合并拥有记录，共 ${formatNumber.format(owned.size)} 款。` : "已在本页合并。浏览器未能保存，可重新导出记录。";
+    updateOwnedBadge();
+    renderResults();
+    if (detailState) renderDetail();
   } catch (error) {
-    alert(`无法恢复清单。 ${error.message}`);
+    $("owned-import-status").textContent = `导入失败。 ${error.message}`;
   }
+});
+window.addEventListener("storage", event => {
+  if (event.key !== STORAGE_KEY) return;
+  try { owned = event.newValue ? readOwned(JSON.parse(event.newValue)) : new Set(); }
+  catch { return; }
+  updateOwnedBadge();
+  renderResults();
+  if (detailState) renderDetail();
 });
 $("data-open").addEventListener("click", () => $("data-dialog").showModal());
 $("offline-download").hidden = location.protocol === "file:";
@@ -542,7 +555,7 @@ $("restore-data").addEventListener("click", async () => {
     await dataStorage("delete");
     selectedData = null;
     setPack(BUILTIN);
-    previewMessage("已恢复内置数据，采购清单已保留。");
+    previewMessage("已恢复内置数据，拥有记录已保留。");
   } catch {
     setPack(BUILTIN);
     previewMessage("当前页面已恢复内置数据。浏览器未能清除已保存的导入数据。");

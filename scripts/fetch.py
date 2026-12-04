@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 import csv
 import io
+import json
 import re
 import subprocess
 
@@ -17,14 +18,14 @@ MAIN_TABS = (
     "Housewares", "Miscellaneous", "Wall-mounted", "Ceiling Decor", "Artwork", "Recipes",
     "Wallpaper", "Floors", "Rugs", "Tops", "Bottoms", "Dress-Up", "Headwear", "Accessories",
     "Socks", "Shoes", "Bags", "Umbrellas", "Fish", "Insects", "Sea Creatures", "Plants",
-    "Clothing Other",
+    "Clothing Other", "Seasons and Events",
 )
 LOCALE_TABS = (
     "Furniture", "Art", "Bug Models", "Fish Models", "Door Deco", "Event Items", "Etc",
     "Gyroids", "Dishes", "Wallpaper", "Floors", "Rugs", "Tops", "Bottoms", "Dress-Up",
     "Caps", "Helmets", "Accessories", "Socks", "Shoes", "Wetsuits", "Bags", "Handbags",
     "Umbrellas", "Fish", "Bugs", "Sea Creatures", "Plants", "Crafting Items", "Shells",
-    "HHA Themes", "HHA Situations", "Item Variant Names", "Item Pattern Names",
+    "HHA Themes", "HHA Situations", "Item Variant Names", "Item Pattern Names", "Event Names",
 )
 
 
@@ -43,6 +44,21 @@ def download(suffix):
             return result.stdout.decode("utf-8-sig")
         errors.append(result.stderr.decode().strip())
     raise RuntimeError(f"{suffix}: {'; '.join(dict.fromkeys(errors))}")
+
+
+def fetch_image_index(refresh=False):
+    target = CACHE / "catalogue-images-source.json"
+    if target.exists() and not refresh:
+        return
+    result = subprocess.run(
+        ["curl", "--compressed", "-fsSL", "--retry", "2", "--connect-timeout", "8",
+         "--max-time", "55", "https://catalogue.ac/data/data.json"],
+        check=True, capture_output=True,
+    )
+    parsed = json.loads(result.stdout)
+    if not parsed.get("data", {}).get("housewares"):
+        raise ValueError("Unexpected image index format")
+    target.write_bytes(result.stdout)
 
 
 def read_rows(text):
@@ -88,6 +104,7 @@ if __name__ == "__main__":
                 for kind, tabs in (("main", MAIN_TABS), ("locale", LOCALE_TABS))
                 for tab in tabs
             }
+            asset_job = executor.submit(fetch_image_index, args.refresh)
             for job in as_completed(jobs):
                 kind, tab = jobs[job]
                 try:
@@ -95,5 +112,6 @@ if __name__ == "__main__":
                 except (RuntimeError, ValueError) as error:
                     failed.append(str(error))
                     print(error)
+            asset_job.result()
     if failed:
         raise SystemExit(f"{len(failed)} tabs could not be fetched")

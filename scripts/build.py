@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import argparse
 import json
 import re
+from datetime import date
 
 from fetch import ROOT, CACHE, LOCALE_TABS, cache_path, read_rows
 
@@ -111,7 +112,7 @@ def locales_index():
                 if match:
                     details[(tab, str(int(match[1])), str(int(match[2])))] = (labels, names[0])
                 continue
-            if tab not in {"HHA Themes", "HHA Situations"}:
+            if tab not in {"HHA Themes", "HHA Situations", "Event Names"}:
                 match = re.search(r"(\d+)$", entry["Id"])
                 if match:
                     by_number[str(int(match[1]))].append((labels, names))
@@ -185,7 +186,62 @@ def offer(id_, label, channel, currency, price, notes):
     return {"id": id_, "label": label, "channel": channel, "currency": currency, "price": price, "notes": notes}
 
 
-def furniture_variant(row, category, names):
+ART_PATH = re.compile(r"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$")
+
+
+def image_index():
+    source = json.loads((CACHE / "catalogue-images-source.json").read_text())["data"]
+    by_path = set()
+    critter_or_plant = {}
+    for category, group in source.items():
+        for id_, entry in group.items():
+            images = entry.get("img")
+            if not images:
+                continue
+            paths = [images] if isinstance(images, str) else images
+            paths = [entry.get("ipf", "") + path for path in paths if isinstance(path, str)]
+            by_path.update(path for path in paths if ART_PATH.fullmatch(path))
+            if category in {"fish", "bugs", "sea", "plants"} and paths and ART_PATH.fullmatch(paths[0]):
+                critter_or_plant[id_] = paths[0]
+    return by_path, critter_or_plant
+
+
+def image_path(row, category, image_sources):
+    known_paths, focus = image_sources
+    if category in {"creatures", "plants"}:
+        path = focus.get(row["Internal ID"], "")
+        return path + ".png" if path else ""
+    filename = clean(row.get("Filename"))
+    if not filename or not ART_PATH.fullmatch("FtrIcon/" + filename):
+        return ""
+    path = "FtrIcon/" + filename
+    if path not in known_paths and category == "clothing":
+        path = "ClosetIcon/" + filename
+    return path + ".png"
+
+
+def event_index():
+    translated = {row["Id"]: clean(row["CNzh"]) for row in rows("locale", "Event Names")}
+    translated.update({"NewYearsEveSpain": "跨年夜", "NewYearsEveWorld": "跨年夜",
+                       "NewYearsEveJapan": "跨年夜", "NewYearsEveGermany": "跨年夜"})
+    current_year = str(date.today().year)
+    events = {}
+    for row in rows("main", "Seasons and Events"):
+        name = clean(row["Name"])
+        if not name:
+            continue
+        varies = row["Date Varies by Year"] == "Yes"
+        event = {
+            "name": translated.get(row["Internal Label"]) or clean(row["Display Name"]) or name,
+            "north": clean(row.get(f"{current_year} NH")),
+            "south": clean(row.get(f"{current_year} SH")),
+            "year": current_year if varies else "",
+        }
+        events[key(name)] = event
+    return events
+
+
+def furniture_variant(row, category, names, images):
     variant = clean(row.get("Variant ID"))
     variant_id = row["Internal ID"] if category == "clothing" else (variant or "default")
     name = clean(row.get("Variation"))
@@ -200,6 +256,7 @@ def furniture_variant(row, category, names):
             pattern = pattern_translation[1] or pattern
     return {
         "id": variant_id,
+        "image": image_path(row, category, images),
         "name": name,
         "pattern": pattern,
         "colors": list(dict.fromkeys(filter(None, (clean(row.get("Color 1")), clean(row.get("Color 2")))))),
@@ -226,7 +283,7 @@ def localized_name(en, names):
     return candidates[0] if len(candidates) == 1 else en
 
 
-def make_item(tab, id_, variants, localization, recipes):
+def make_item(tab, id_, variants, localization, recipes, images, events):
     row = variants[0]
     category, subtype = TABLES[tab]
     ids, names, variant_names = localization
@@ -268,17 +325,22 @@ def make_item(tab, id_, variants, localization, recipes):
         "size": size,
         "themes": list(dict.fromkeys(localized_name(theme, names) for field in ("HHA Concept 1", "HHA Concept 2")
                                      if (theme := clean(row.get(field))))),
-        "variants": list({v["id"]: v for line in variants if (v := furniture_variant(line, category, variant_names))}.values()),
+        "variants": list({v["id"]: v for line in variants if (v := furniture_variant(line, category, variant_names, images))}.values()),
         "offers": offers,
         "materials": materials,
         "recipeYield": 1,
         "sell": as_int(row.get("Sell")),
+        "hhaPoints": as_int(row.get("HHA Base Points")),
+        "catalogStatus": clean(row.get("Catalog")),
+        "events": [events[key(name)] for name in clean(row.get("Season/Event")).split(";") if key(name) in events],
         "notes": notes,
     }
 
 
 def build_catalog():
     localization = locales_index()
+    images = image_index()
+    events = event_index()
     recipes = {r["Crafted Item Internal ID"]: r for r in rows("main", "Recipes")}
     items = []
     for tab, (category, _) in TABLES.items():
@@ -290,7 +352,7 @@ def build_catalog():
             group = row.get("ClothGroup ID")
             id_ = f"wear-{group}" if category == "clothing" and group and group.isdecimal() else item_id
             groups[id_].append(row)
-        items.extend(make_item(tab, id_, variants, localization, recipes) for id_, variants in groups.items())
+        items.extend(make_item(tab, id_, variants, localization, recipes, images, events) for id_, variants in groups.items())
     assert len({item["id"] for item in items}) == len(items), "Duplicate catalog IDs"
     return {"schema": 1, "gameVersion": GAME_VERSION, "items": items}
 

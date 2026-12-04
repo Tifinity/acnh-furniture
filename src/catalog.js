@@ -4,7 +4,7 @@ const CATEGORY = {
 };
 const CURRENCY = {
   bells: "铃钱", miles: "里数", poki: "波奇币", hotel: "旅馆券",
-  hearts: "爱心结晶", points: "狸端机点数", kits: "改造工具组",
+  hearts: "爱心结晶", points: "狸端机点数",
 };
 const CHANNEL = {
   shop: "Nook 商店", shopping: "Nook 购物", diy: "DIY / 烹饪",
@@ -78,7 +78,11 @@ function variantsFor(item, colors) {
   return colors.size ? item.variants.filter(variant => variant.colors.some(color => colors.has(color))) : item.variants;
 }
 
-function findResults(index, filters) {
+function ownedKey(item, variant) {
+  return JSON.stringify([item.id, variant.id]);
+}
+
+function findResults(index, filters, owned = new Set()) {
   const tokens = filters.query.trim().split(/\s+/).map(cleanSearch).filter(Boolean);
   const selection = [];
   for (const { item, key } of index) {
@@ -87,7 +91,8 @@ function findResults(index, filters) {
     if (filters.size && sizeText(item) !== filters.size) continue;
     if (filters.theme && !item.themes.includes(filters.theme)) continue;
     if (filters.channel && !item.offers.some(offer => offer.channel === filters.channel)) continue;
-    const variants = variantsFor(item, filters.colors);
+    const variants = variantsFor(item, filters.colors).filter(variant =>
+      !filters.ownership || owned.has(ownedKey(item, variant)) === (filters.ownership === "owned"));
     if (!variants.length) continue;
     const score = matchScore(key, tokens);
     if (score >= 0) selection.push({ item, variant: variants[0], score });
@@ -111,33 +116,6 @@ function priceLabel(offer) {
 
 function variantLabel(variant) {
   return [variant.name, variant.pattern].filter(Boolean).join(" / ") || "默认款式";
-}
-
-function budgetFor(lines, byId) {
-  const costs = new Map();
-  const materials = new Map();
-  let unknown = 0;
-  const add = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount);
-  for (const line of lines) {
-    const item = byId.get(line.itemId);
-    const offer = item?.offers.find(option => option.id === line.offerId);
-    const variant = item?.variants.find(option => option.id === line.variantId);
-    if (!offer || !variant) {
-      unknown += line.quantity;
-      continue;
-    }
-    if (offer.channel === "diy" && item.materials.length) {
-      const runs = Math.ceil(line.quantity / item.recipeYield);
-      for (const material of item.materials) add(materials, material.name, material.quantity * runs);
-    } else if (offer.price === null) {
-      unknown += line.quantity;
-    } else if (offer.price > 0) {
-      add(costs, offer.currency, offer.price * line.quantity);
-    }
-    if (line.custom === "kits" && Number.isInteger(variant.kits)) add(costs, "kits", variant.kits * line.quantity);
-    if (line.custom === "cyrus" && Number.isInteger(variant.cyrus)) add(costs, "bells", variant.cyrus * line.quantity);
-  }
-  return { costs, materials, unknown };
 }
 
 function escapeText(value) {
@@ -180,6 +158,12 @@ function validatePack(pack) {
       asText(offer.currency) && optionalCount(offer.price) && (offer.price === null || offer.price === 0 || offer.currency))) {
       throw new Error(`物品 ${item.id} 的购买渠道或价格格式错误。`);
     }
+    if (item.hhaPoints != null && !asCount(item.hhaPoints) ||
+        item.catalogStatus != null && !asText(item.catalogStatus) ||
+        item.events != null && (!Array.isArray(item.events) || !item.events.every(event =>
+          event && ["name", "north", "south", "year"].every(field => asText(event[field]))))) {
+      throw new Error(`物品 ${item.id} 的附加详情格式错误。`);
+    }
     if (!asCount(item.recipeYield) || item.recipeYield === 0 || !Array.isArray(item.materials) || !item.materials.every(
       entry => entry && asText(entry.name) && asCount(entry.quantity) && entry.quantity > 0
     )) throw new Error(`物品 ${item.id} 的配方格式错误。`);
@@ -187,15 +171,16 @@ function validatePack(pack) {
   return pack;
 }
 
+const OPTIONAL_ITEM_FIELDS = ["hhaPoints", "catalogStatus", "events"];
 const CSV_COLUMNS = ["id", "category", "cn", "en", "ja", "subtype", "version", "series", "size",
-  "themes", "variants", "offers", "materials", "recipeYield", "sell", "notes", "gameVersion"];
-const CSV_STRUCTURED = new Set(["size", "themes", "variants", "offers", "materials", "recipeYield", "sell"]);
+  "themes", "variants", "offers", "materials", "recipeYield", "sell", "notes", "gameVersion", ...OPTIONAL_ITEM_FIELDS];
+const CSV_STRUCTURED = new Set(["size", "themes", "variants", "offers", "materials", "recipeYield", "sell", "hhaPoints", "events"]);
 
 function catalogCSV(pack) {
   const quote = value => '"' + String(value).replaceAll('"', '""') + '"';
   return "\uFEFF" + [CSV_COLUMNS.join(","), ...pack.items.map(item => CSV_COLUMNS.map(column => {
-    if (CSV_STRUCTURED.has(column)) return quote(JSON.stringify(item[column]));
-    const text = column === "gameVersion" ? pack.gameVersion : item[column];
+    if (CSV_STRUCTURED.has(column)) return quote(JSON.stringify(item[column] ?? null));
+    const text = column === "gameVersion" ? pack.gameVersion : item[column] ?? "";
     return quote(/^[=+\-@\t\r]/.test(text) ? "'" + text : text);
   }).join(","))].join("\r\n");
 }
@@ -230,7 +215,7 @@ function readCSV(text) {
 
 function packFromCSV(text) {
   const [header, ...rows] = readCSV(text);
-  if (!header || CSV_COLUMNS.some(column => !header.includes(column)) || new Set(header).size !== header.length) {
+  if (!header || CSV_COLUMNS.some(column => !OPTIONAL_ITEM_FIELDS.includes(column) && !header.includes(column)) || new Set(header).size !== header.length) {
     throw new Error("CSV 列与图鉴格式不匹配。请从数据管理导出格式样例。");
   }
   const versionIndex = header.indexOf("gameVersion");

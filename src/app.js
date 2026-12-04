@@ -94,7 +94,7 @@ function setPack(newPack, imported = false) {
   $("data-info").textContent = `${imported ? "本地导入数据" : "内置数据"} · ${pack.gameVersion} · ${formatNumber.format(pack.items.length)} 件物品`;
   $("restore-data").hidden = !imported;
   page = 1;
-  renderResults();
+  renderResults(true);
   updateOwnedBadge();
   if (detailState) renderDetail();
   if ($("wishlist").open) renderWishlist();
@@ -128,11 +128,12 @@ function cardHTML(item, variant) {
   </article>`;
 }
 
-function renderResults() {
+function renderResults(animate = false) {
   const results = findResults(index, filters, owned);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   page = Math.min(page, pages);
   $("results-count").textContent = `${formatNumber.format(results.length)} 件物品`;
+  $("cards").classList.toggle("bubble-results", animate);
   $("cards").innerHTML = results.length
     ? results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ item, variant }) => cardHTML(item, variant)).join("")
     : '<div class="empty"><strong>没有匹配的物品</strong><p class="muted">试试更短的名称，或清除部分筛选条件。</p></div>';
@@ -151,7 +152,8 @@ function resetFilters() {
   for (const button of $("colors").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
   for (const button of $("categories").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.category === ""));
   page = 1;
-  renderResults();
+  renderResults(true);
+  releaseBubbles($("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -306,8 +308,8 @@ function placeDetail() {
   sidebar.hidden = !showSidebar;
   document.querySelector(".content-layout").classList.toggle("has-detail", showSidebar);
   if (!detailState) {
-    panel.hidden = true;
     if (dialog.open) dialog.close();
+    else panel.hidden = true;
     return;
   }
   panel.hidden = false;
@@ -330,6 +332,7 @@ function openItem(id, variant, trigger) {
     $("detail-sidebar").scrollTop = 0;
     $("detail").scrollTop = 0;
   }
+  if (previous) popBubbleSurface($("detail-content").querySelector(".preview-image"));
   $("detail-title").focus({ preventScroll: true });
 }
 
@@ -362,10 +365,13 @@ function toggleOwned() {
   const item = byId.get(detailState.id);
   const variant = item.variants.find(candidate => candidate.id === detailState.variant);
   const key = ownedKey(item, variant);
-  if (owned.has(key)) owned.delete(key);
-  else owned.add(key);
+  const marked = !owned.has(key);
+  if (marked) owned.add(key);
+  else owned.delete(key);
   const saved = saveOwned();
   markDetailState(item, variant);
+  if (marked) releaseBubbles($("detail-owned"));
+  popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
   updateOwnedBadge();
   renderResults();
@@ -447,15 +453,16 @@ for (const id of dataInputs) $(id).addEventListener("change", event => {
   filters[id] = event.target.value;
   if (id === "ownership") updateOwnedBadge();
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
   filters.category = button.dataset.category;
   for (const chip of $("categories").querySelectorAll("button")) chip.setAttribute("aria-pressed", String(chip === button));
+  releaseBubbles(button);
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
   `<button type="button" class="color-option" data-color="${key}" aria-pressed="false"><span aria-hidden="true" class="swatch" style="background:${tint}"></span>${label}</button>`
@@ -467,8 +474,9 @@ $("colors").addEventListener("click", event => {
   if (filters.colors.has(color)) filters.colors.delete(color);
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
+  if (filters.colors.has(color)) releaseBubbles(button);
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
@@ -485,15 +493,16 @@ $("pagination").addEventListener("click", event => {
   const button = event.target.closest("[data-page]");
   if (!button) return;
   page = Number(button.dataset.page);
-  renderResults();
-  $("results-count").scrollIntoView({ block: "start", behavior: "instant" });
+  renderResults(true);
+  $("results-count").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
   filters.ownership = filters.ownership === "owned" ? "" : "owned";
   $("ownership").value = filters.ownership;
   page = 1;
   updateOwnedBadge();
-  renderResults();
+  releaseBubbles($("owned-open"));
+  renderResults(true);
 });
 $("close-detail").addEventListener("click", closeDetail);
 $("detail").addEventListener("cancel", event => {
@@ -516,8 +525,10 @@ $("detail-content").addEventListener("click", event => {
   }
   const style = event.target.closest("[data-style]");
   if (!style) return;
+  if (detailState.variant === style.dataset.style) return;
   detailState.variant = style.dataset.style;
   renderDetail();
+  popBubbleSurface($("detail-content").querySelector(".preview-image"));
   $("detail-content").querySelector('.style-option[aria-pressed="true"]')?.focus({ preventScroll: true });
 });
 document.addEventListener("load", event => {

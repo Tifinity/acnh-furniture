@@ -186,6 +186,8 @@ function selectWishlistGroup(id) {
   wishlist.active = id;
   saveWishlist();
   renderWishlist();
+  releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
+  popBubbleSurface($("list-lines"));
 }
 
 function setupWishlist() {
@@ -248,7 +250,10 @@ function setupWishlist() {
     $("add-purchase").hidden = true;
     saveWishlist(`已将 ${amount} 件${displayName(item)}加入${group.name}。`);
     renderWishlist();
-    $("wishlist-status").focus({ preventScroll: true });
+    const confirmation = $("wishlist-status");
+    confirmation.focus({ preventScroll: true });
+    releaseBubbles(confirmation);
+    popBubbleSurface(confirmation);
   });
   $("list-lines").addEventListener("change", event => {
     const row = event.target.closest("[data-line]");
@@ -268,6 +273,7 @@ function setupWishlist() {
     }
     saveWishlist();
     renderBudget(group);
+    popBubbleSurface($("budget"));
   });
   $("list-lines").addEventListener("click", event => {
     const button = event.target.closest(".remove-line");
@@ -276,6 +282,7 @@ function setupWishlist() {
     group.lines = group.lines.filter(line => line.id !== button.closest("[data-line]").dataset.line);
     saveWishlist();
     renderWishlist();
+    popBubbleSurface($("budget"));
     $("groups").querySelector('[aria-pressed="true"]').focus();
   });
   $("export-list").addEventListener("click", () =>

@@ -264,6 +264,128 @@ dialog::backdrop { background: #132d26a0; }
   .topbar-inner { flex-wrap: wrap; padding-block: .45rem; }
   .top-actions .button { white-space: nowrap; }
 }
+
+/* Small, rounded motions mirror the rounded shapes used throughout the catalogue. */
+.intro-bubble {
+  position: absolute;
+  width: var(--bubble-size);
+  aspect-ratio: 1;
+  left: var(--bubble-left);
+  top: var(--bubble-top);
+  border: 1px solid #89ad9b9e;
+  border-radius: 50%;
+  background: radial-gradient(circle at 29% 24%, #fffdf7e6 0 9%, transparent 24%), linear-gradient(150deg, #fcfff76b, #a3cdbb60);
+  box-shadow: inset 0 -.2rem .45rem #73ad9b29;
+  pointer-events: none;
+}
+.intro-bubble:nth-of-type(4) { --bubble-size: 39px; --bubble-left: 21%; --bubble-top: 7%; --bubble-delay: 40ms; }
+.intro-bubble:nth-of-type(5) { --bubble-size: 24px; --bubble-left: 75%; --bubble-top: 28%; --bubble-delay: 190ms; }
+.intro-bubble:nth-of-type(6) { --bubble-size: 52px; --bubble-left: 68%; --bubble-top: 43%; --bubble-delay: 90ms; }
+#wishlist-status:not(:empty) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: .34rem .62rem;
+  background: #edf4e7;
+  border: 1px solid #d9e8d8;
+  border-radius: 12px 12px 12px 4px;
+}
+.bubble-burst { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-bubble { animation: intro-bubble-rise 920ms cubic-bezier(.19, .72, .3, 1) var(--bubble-delay) both; }
+  .button, .chip, .color-option, .style-option, .card-add, .close {
+    position: relative;
+    transition: transform 170ms cubic-bezier(.22, .76, .35, 1.28), background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+  }
+  .detail-close { position: absolute; }
+  :is(.button, .chip, .color-option, .style-option, .card-add, .close):active:not(:disabled) {
+    transform: scale(.94);
+    transition-duration: 85ms;
+  }
+  #search-form { transition: box-shadow 210ms ease, border-color 170ms ease; }
+  .card { transition: transform 210ms cubic-bezier(.25, .74, .35, 1.22), box-shadow 210ms ease, border-color 160ms ease; }
+  .card-graphic > .item-image { transition: transform 230ms cubic-bezier(.19, .68, .35, 1.25); }
+  .bubble-results > .card:nth-child(-n + 8) { animation: bubble-card-in 300ms cubic-bezier(.18, .72, .32, 1) backwards; }
+  .bubble-results > .card:nth-child(4n + 2) { animation-delay: 26ms; }
+  .bubble-results > .card:nth-child(4n + 3) { animation-delay: 52ms; }
+  .bubble-results > .card:nth-child(4n) { animation-delay: 78ms; }
+
+  .detail-sidebar:not([hidden]) { animation: bubble-panel-in 340ms cubic-bezier(.18, .76, .33, 1) backwards; transform-origin: 92% 12%; }
+  .bubble-burst {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .bubble-burst i {
+    --dx: 0px;
+    --dy: -29px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--size, 10px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #649982cc;
+    background: radial-gradient(circle at 28% 23%, #fffef4 0 11%, transparent 23%), linear-gradient(155deg, #f5ffebc9, #84c2aeaa);
+    box-shadow: inset 0 -1px 3px #639b8a2b;
+    animation: bubble-release 500ms cubic-bezier(.16, .7, .32, 1) var(--delay, 0ms) both;
+  }
+  .bubble-burst i:nth-child(1) { --dx: -32px; --dy: -23px; --size: 9px; }
+  .bubble-burst i:nth-child(2) { --dx: -15px; --dy: -34px; --size: 12px; --delay: 30ms; }
+  .bubble-burst i:nth-child(3) { --dx: 10px; --dy: -39px; --size: 7px; --delay: 45ms; }
+  .bubble-burst i:nth-child(4) { --dx: 32px; --dy: -26px; --size: 13px; --delay: 10ms; }
+  .bubble-burst i:nth-child(5) { --dx: 41px; --dy: -9px; --size: 8px; --delay: 55ms; }
+  .bubble-burst i:nth-child(6) { --dx: -41px; --dy: -9px; --size: 6px; --delay: 55ms; }
+
+  dialog {
+    opacity: 0;
+    transform: var(--bubble-dialog-away, translateY(1rem) scale(.95));
+    transform-origin: var(--bubble-dialog-origin, center 76%);
+    transition: opacity 180ms ease, transform 260ms cubic-bezier(.17, .76, .33, 1.18), display 260ms allow-discrete, overlay 260ms allow-discrete;
+  }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+  dialog[open] { opacity: 1; transform: none; }
+  .wishlist-drawer { --bubble-dialog-away: translateX(1.35rem) scale(.975); --bubble-dialog-origin: right center; }
+  dialog::backdrop {
+    background: transparent;
+    transition: background-color 240ms ease, display 260ms allow-discrete, overlay 260ms allow-discrete;
+  }
+  dialog[open]::backdrop { background: #132d26a0; }
+  @starting-style {
+    dialog[open] { opacity: 0; transform: var(--bubble-dialog-away, translateY(1rem) scale(.95)); }
+    dialog[open]::backdrop { background: transparent; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 21px #355c4621; }
+  .card-graphic:hover > .item-image { transform: translateY(-2px) scale(1.055); }
+}
+
+@keyframes intro-bubble-rise {
+  from { opacity: 0; transform: translateY(22px) scale(.68); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.07); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bubble-card-in {
+  from { opacity: .62; scale: .975; translate: 0 9px; }
+  70% { opacity: 1; scale: 1.01; translate: 0 -1px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes bubble-panel-in {
+  from { opacity: .54; scale: .96; translate: 9px 4px; }
+  68% { opacity: 1; scale: 1.013; translate: -1px 0; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes bubble-release {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.22); }
+  26% { opacity: .94; }
+  65% { opacity: .72; }
+  to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.08); }
+}
 </style>
 </head>
 <body>
@@ -291,7 +413,9 @@ dialog::backdrop { background: #132d26a0; }
           <kbd aria-hidden="true">/</kbd>
         </form>
       </div>
-      <div class="intro-grid" aria-hidden="true"><span class="grid-tile grid-tile-a"></span><span class="grid-tile grid-tile-b"></span><span class="grid-tile grid-tile-c"></span></div>
+      <div class="intro-grid" aria-hidden="true"><span class="grid-tile grid-tile-a"></span><span class="grid-tile grid-tile-b"></span><span class="grid-tile grid-tile-c"></span>
+        <span class="intro-bubble"></span><span class="intro-bubble"></span><span class="intro-bubble"></span>
+      </div>
     </section>
 
     <nav id="categories" class="categories" aria-label="物品大类"></nav>
@@ -628,6 +752,43 @@ function packFromCSV(text) {
   return validatePack({ schema: 1, gameVersion, items });
 }
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function popBubbleSurface(element) {
+  if (reducedMotion.matches || !element?.animate) return;
+  for (const animation of element.getAnimations()) {
+    if (animation.id === "catalogue-bubble-pop") animation.cancel();
+  }
+  const motion = element.animate([
+    { opacity: .72, translate: "0 5px", scale: .975 },
+    { opacity: 1, translate: "0 -1px", scale: 1.012, offset: .66 },
+    { opacity: 1, translate: "0 0", scale: 1 },
+  ], { duration: 280, easing: "cubic-bezier(.2, .7, .32, 1)" });
+  motion.id = "catalogue-bubble-pop";
+}
+
+function releaseBubbles(anchor) {
+  if (reducedMotion.matches || !anchor?.isConnected) return;
+  anchor.querySelector(":scope > .bubble-burst")?.remove();
+  const burst = document.createElement("span");
+  burst.className = "bubble-burst";
+  burst.setAttribute("aria-hidden", "true");
+  for (let index = 0; index < 6; index += 1) {
+    const bubble = document.createElement("i");
+    burst.append(bubble);
+  }
+  anchor.append(burst);
+  setTimeout(() => burst.remove(), 650);
+}
+
+reducedMotion.addEventListener("change", event => {
+  if (!event.matches) return;
+  for (const burst of document.querySelectorAll(".bubble-burst")) burst.remove();
+  for (const animation of document.getAnimations()) {
+    if (animation.id === "catalogue-bubble-pop") animation.cancel();
+  }
+});
+
 const WISHLIST_STORAGE_KEY = "acnh-furniture:wishlist:v1";
 
 function originalList() {
@@ -816,6 +977,8 @@ function selectWishlistGroup(id) {
   wishlist.active = id;
   saveWishlist();
   renderWishlist();
+  releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
+  popBubbleSurface($("list-lines"));
 }
 
 function setupWishlist() {
@@ -878,7 +1041,10 @@ function setupWishlist() {
     $("add-purchase").hidden = true;
     saveWishlist(`已将 ${amount} 件${displayName(item)}加入${group.name}。`);
     renderWishlist();
-    $("wishlist-status").focus({ preventScroll: true });
+    const confirmation = $("wishlist-status");
+    confirmation.focus({ preventScroll: true });
+    releaseBubbles(confirmation);
+    popBubbleSurface(confirmation);
   });
   $("list-lines").addEventListener("change", event => {
     const row = event.target.closest("[data-line]");
@@ -898,6 +1064,7 @@ function setupWishlist() {
     }
     saveWishlist();
     renderBudget(group);
+    popBubbleSurface($("budget"));
   });
   $("list-lines").addEventListener("click", event => {
     const button = event.target.closest(".remove-line");
@@ -906,6 +1073,7 @@ function setupWishlist() {
     group.lines = group.lines.filter(line => line.id !== button.closest("[data-line]").dataset.line);
     saveWishlist();
     renderWishlist();
+    popBubbleSurface($("budget"));
     $("groups").querySelector('[aria-pressed="true"]').focus();
   });
   $("export-list").addEventListener("click", () =>
@@ -1031,7 +1199,7 @@ function setPack(newPack, imported = false) {
   $("data-info").textContent = `${imported ? "本地导入数据" : "内置数据"} · ${pack.gameVersion} · ${formatNumber.format(pack.items.length)} 件物品`;
   $("restore-data").hidden = !imported;
   page = 1;
-  renderResults();
+  renderResults(true);
   updateOwnedBadge();
   if (detailState) renderDetail();
   if ($("wishlist").open) renderWishlist();
@@ -1065,11 +1233,12 @@ function cardHTML(item, variant) {
   </article>`;
 }
 
-function renderResults() {
+function renderResults(animate = false) {
   const results = findResults(index, filters, owned);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   page = Math.min(page, pages);
   $("results-count").textContent = `${formatNumber.format(results.length)} 件物品`;
+  $("cards").classList.toggle("bubble-results", animate);
   $("cards").innerHTML = results.length
     ? results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ item, variant }) => cardHTML(item, variant)).join("")
     : '<div class="empty"><strong>没有匹配的物品</strong><p class="muted">试试更短的名称，或清除部分筛选条件。</p></div>';
@@ -1088,7 +1257,8 @@ function resetFilters() {
   for (const button of $("colors").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
   for (const button of $("categories").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.category === ""));
   page = 1;
-  renderResults();
+  renderResults(true);
+  releaseBubbles($("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -1243,8 +1413,8 @@ function placeDetail() {
   sidebar.hidden = !showSidebar;
   document.querySelector(".content-layout").classList.toggle("has-detail", showSidebar);
   if (!detailState) {
-    panel.hidden = true;
     if (dialog.open) dialog.close();
+    else panel.hidden = true;
     return;
   }
   panel.hidden = false;
@@ -1267,6 +1437,7 @@ function openItem(id, variant, trigger) {
     $("detail-sidebar").scrollTop = 0;
     $("detail").scrollTop = 0;
   }
+  if (previous) popBubbleSurface($("detail-content").querySelector(".preview-image"));
   $("detail-title").focus({ preventScroll: true });
 }
 
@@ -1299,10 +1470,13 @@ function toggleOwned() {
   const item = byId.get(detailState.id);
   const variant = item.variants.find(candidate => candidate.id === detailState.variant);
   const key = ownedKey(item, variant);
-  if (owned.has(key)) owned.delete(key);
-  else owned.add(key);
+  const marked = !owned.has(key);
+  if (marked) owned.add(key);
+  else owned.delete(key);
   const saved = saveOwned();
   markDetailState(item, variant);
+  if (marked) releaseBubbles($("detail-owned"));
+  popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
   updateOwnedBadge();
   renderResults();
@@ -1384,15 +1558,16 @@ for (const id of dataInputs) $(id).addEventListener("change", event => {
   filters[id] = event.target.value;
   if (id === "ownership") updateOwnedBadge();
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
   filters.category = button.dataset.category;
   for (const chip of $("categories").querySelectorAll("button")) chip.setAttribute("aria-pressed", String(chip === button));
+  releaseBubbles(button);
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
   `<button type="button" class="color-option" data-color="${key}" aria-pressed="false"><span aria-hidden="true" class="swatch" style="background:${tint}"></span>${label}</button>`
@@ -1404,8 +1579,9 @@ $("colors").addEventListener("click", event => {
   if (filters.colors.has(color)) filters.colors.delete(color);
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
+  if (filters.colors.has(color)) releaseBubbles(button);
   page = 1;
-  renderResults();
+  renderResults(true);
 });
 $("reset").addEventListener("click", resetFilters);
 $("cards").addEventListener("click", event => {
@@ -1422,15 +1598,16 @@ $("pagination").addEventListener("click", event => {
   const button = event.target.closest("[data-page]");
   if (!button) return;
   page = Number(button.dataset.page);
-  renderResults();
-  $("results-count").scrollIntoView({ block: "start", behavior: "instant" });
+  renderResults(true);
+  $("results-count").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
   filters.ownership = filters.ownership === "owned" ? "" : "owned";
   $("ownership").value = filters.ownership;
   page = 1;
   updateOwnedBadge();
-  renderResults();
+  releaseBubbles($("owned-open"));
+  renderResults(true);
 });
 $("close-detail").addEventListener("click", closeDetail);
 $("detail").addEventListener("cancel", event => {
@@ -1453,8 +1630,10 @@ $("detail-content").addEventListener("click", event => {
   }
   const style = event.target.closest("[data-style]");
   if (!style) return;
+  if (detailState.variant === style.dataset.style) return;
   detailState.variant = style.dataset.style;
   renderDetail();
+  popBubbleSurface($("detail-content").querySelector(".preview-image"));
   $("detail-content").querySelector('.style-option[aria-pressed="true"]')?.focus({ preventScroll: true });
 });
 document.addEventListener("load", event => {

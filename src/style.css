@@ -255,3 +255,125 @@ dialog::backdrop { background: #132d26a0; }
   .topbar-inner { flex-wrap: wrap; padding-block: .45rem; }
   .top-actions .button { white-space: nowrap; }
 }
+
+/* Small, rounded motions mirror the rounded shapes used throughout the catalogue. */
+.intro-bubble {
+  position: absolute;
+  width: var(--bubble-size);
+  aspect-ratio: 1;
+  left: var(--bubble-left);
+  top: var(--bubble-top);
+  border: 1px solid #89ad9b9e;
+  border-radius: 50%;
+  background: radial-gradient(circle at 29% 24%, #fffdf7e6 0 9%, transparent 24%), linear-gradient(150deg, #fcfff76b, #a3cdbb60);
+  box-shadow: inset 0 -.2rem .45rem #73ad9b29;
+  pointer-events: none;
+}
+.intro-bubble:nth-of-type(4) { --bubble-size: 39px; --bubble-left: 21%; --bubble-top: 7%; --bubble-delay: 40ms; }
+.intro-bubble:nth-of-type(5) { --bubble-size: 24px; --bubble-left: 75%; --bubble-top: 28%; --bubble-delay: 190ms; }
+.intro-bubble:nth-of-type(6) { --bubble-size: 52px; --bubble-left: 68%; --bubble-top: 43%; --bubble-delay: 90ms; }
+#wishlist-status:not(:empty) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: .34rem .62rem;
+  background: #edf4e7;
+  border: 1px solid #d9e8d8;
+  border-radius: 12px 12px 12px 4px;
+}
+.bubble-burst { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-bubble { animation: intro-bubble-rise 920ms cubic-bezier(.19, .72, .3, 1) var(--bubble-delay) both; }
+  .button, .chip, .color-option, .style-option, .card-add, .close {
+    position: relative;
+    transition: transform 170ms cubic-bezier(.22, .76, .35, 1.28), background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
+  }
+  .detail-close { position: absolute; }
+  :is(.button, .chip, .color-option, .style-option, .card-add, .close):active:not(:disabled) {
+    transform: scale(.94);
+    transition-duration: 85ms;
+  }
+  #search-form { transition: box-shadow 210ms ease, border-color 170ms ease; }
+  .card { transition: transform 210ms cubic-bezier(.25, .74, .35, 1.22), box-shadow 210ms ease, border-color 160ms ease; }
+  .card-graphic > .item-image { transition: transform 230ms cubic-bezier(.19, .68, .35, 1.25); }
+  .bubble-results > .card:nth-child(-n + 8) { animation: bubble-card-in 300ms cubic-bezier(.18, .72, .32, 1) backwards; }
+  .bubble-results > .card:nth-child(4n + 2) { animation-delay: 26ms; }
+  .bubble-results > .card:nth-child(4n + 3) { animation-delay: 52ms; }
+  .bubble-results > .card:nth-child(4n) { animation-delay: 78ms; }
+
+  .detail-sidebar:not([hidden]) { animation: bubble-panel-in 340ms cubic-bezier(.18, .76, .33, 1) backwards; transform-origin: 92% 12%; }
+  .bubble-burst {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .bubble-burst i {
+    --dx: 0px;
+    --dy: -29px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--size, 10px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #649982cc;
+    background: radial-gradient(circle at 28% 23%, #fffef4 0 11%, transparent 23%), linear-gradient(155deg, #f5ffebc9, #84c2aeaa);
+    box-shadow: inset 0 -1px 3px #639b8a2b;
+    animation: bubble-release 500ms cubic-bezier(.16, .7, .32, 1) var(--delay, 0ms) both;
+  }
+  .bubble-burst i:nth-child(1) { --dx: -32px; --dy: -23px; --size: 9px; }
+  .bubble-burst i:nth-child(2) { --dx: -15px; --dy: -34px; --size: 12px; --delay: 30ms; }
+  .bubble-burst i:nth-child(3) { --dx: 10px; --dy: -39px; --size: 7px; --delay: 45ms; }
+  .bubble-burst i:nth-child(4) { --dx: 32px; --dy: -26px; --size: 13px; --delay: 10ms; }
+  .bubble-burst i:nth-child(5) { --dx: 41px; --dy: -9px; --size: 8px; --delay: 55ms; }
+  .bubble-burst i:nth-child(6) { --dx: -41px; --dy: -9px; --size: 6px; --delay: 55ms; }
+
+  dialog {
+    opacity: 0;
+    transform: var(--bubble-dialog-away, translateY(1rem) scale(.95));
+    transform-origin: var(--bubble-dialog-origin, center 76%);
+    transition: opacity 180ms ease, transform 260ms cubic-bezier(.17, .76, .33, 1.18), display 260ms allow-discrete, overlay 260ms allow-discrete;
+  }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+  dialog[open] { opacity: 1; transform: none; }
+  .wishlist-drawer { --bubble-dialog-away: translateX(1.35rem) scale(.975); --bubble-dialog-origin: right center; }
+  dialog::backdrop {
+    background: transparent;
+    transition: background-color 240ms ease, display 260ms allow-discrete, overlay 260ms allow-discrete;
+  }
+  dialog[open]::backdrop { background: #132d26a0; }
+  @starting-style {
+    dialog[open] { opacity: 0; transform: var(--bubble-dialog-away, translateY(1rem) scale(.95)); }
+    dialog[open]::backdrop { background: transparent; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 21px #355c4621; }
+  .card-graphic:hover > .item-image { transform: translateY(-2px) scale(1.055); }
+}
+
+@keyframes intro-bubble-rise {
+  from { opacity: 0; transform: translateY(22px) scale(.68); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.07); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bubble-card-in {
+  from { opacity: .62; scale: .975; translate: 0 9px; }
+  70% { opacity: 1; scale: 1.01; translate: 0 -1px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes bubble-panel-in {
+  from { opacity: .54; scale: .96; translate: 9px 4px; }
+  68% { opacity: 1; scale: 1.013; translate: -1px 0; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes bubble-release {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.22); }
+  26% { opacity: .94; }
+  65% { opacity: .72; }
+  to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.08); }
+}

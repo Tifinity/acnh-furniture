@@ -111,14 +111,14 @@ function cardHTML(item, variant) {
   const offer = item.offers.find(entry => entry.channel === filters.channel) || item.offers[0];
   const name = displayName(item);
   const accessory = [item.size && sizeText(item), item.version].filter(Boolean).join(" · ");
-  return `<article class="card">
-    <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-label="查看${esc(name)}详情">
+  return `<article class="card" data-catalog-item="${esc(item.id)}">
+    <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false" aria-label="查看${esc(name)}详情">
       <span class="card-kind">${esc(item.subtype || CATEGORY[item.category])}</span>
       ${footprint(item, variant)}${itemImage(item, variant)}
       ${marked ? '<span class="card-owned">已拥有</span>' : ""}
     </button>
     <div class="card-inner">
-      <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}">${esc(name)}</button></h3>
+      <h3><button class="detail-link" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false">${esc(name)}</button></h3>
       <p class="card-en" lang="en">${esc(item.cn ? item.en : item.ja || item.en)}</p>
       <div class="card-meta"><span>${esc(accessory)}</span>${swatches(variant.colors)}</div>
       <div class="card-bottom"><span class="card-offer" title="${esc(offer?.label)}">${esc(priceLabel(offer))}</span>
@@ -137,6 +137,7 @@ function renderResults(animate = false) {
   $("cards").innerHTML = results.length
     ? results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ item, variant }) => cardHTML(item, variant)).join("")
     : '<div class="empty"><strong>没有匹配的物品</strong><p class="muted">试试更短的名称，或清除部分筛选条件。</p></div>';
+  updateDetailSelection();
   $("pagination").innerHTML = pages > 1 ? `
     <button class="button outline" type="button" data-page="${page - 1}"${page === 1 ? " disabled" : ""}>上一页</button>
     <span>第 ${page} / ${pages} 页</span>
@@ -300,29 +301,50 @@ function renderDetail() {
   }
 }
 
+function updateDetailSelection() {
+  const visible = desktop.matches ? !$("detail-sidebar").hidden : $("detail").open;
+  for (const card of $("cards").querySelectorAll("[data-catalog-item]")) {
+    const selected = card.dataset.catalogItem === detailState?.id;
+    card.toggleAttribute("data-selected", selected);
+    for (const control of card.querySelectorAll('[aria-controls="item-detail"]')) {
+      control.setAttribute("aria-expanded", String(selected && visible));
+    }
+  }
+}
+
 function placeDetail() {
   const sidebar = $("detail-sidebar");
   const dialog = $("detail");
   const panel = $("item-detail");
-  const showSidebar = Boolean(detailState && desktop.matches);
-  sidebar.hidden = !showSidebar;
-  document.querySelector(".content-layout").classList.toggle("has-detail", showSidebar);
+  const wishlistOpen = $("wishlist").open;
+  sidebar.hidden = !detailState || !desktop.matches || wishlistOpen;
+  $("wishlist-open").setAttribute("aria-expanded", String(wishlistOpen));
   if (!detailState) {
     if (dialog.open) dialog.close();
     else panel.hidden = true;
-    return;
-  }
-  panel.hidden = false;
-  if (showSidebar) {
-    sidebar.append(panel);
-    if (dialog.open) dialog.close();
   } else {
-    dialog.append(panel);
-    if (!dialog.open && !$("wishlist").open) dialog.showModal();
+    panel.hidden = false;
+    const host = desktop.matches ? sidebar : dialog;
+    if (panel.parentElement !== host) host.append(panel);
+    if ((desktop.matches || wishlistOpen) && dialog.open) dialog.close();
+    if (!desktop.matches && !dialog.open && !wishlistOpen && !$("data-dialog").open) dialog.showModal();
+  }
+  updateDetailSelection();
+}
+
+function syncPanelMode() {
+  if ($("data-dialog").open) return;
+  const purchase = $("wishlist");
+  if (purchase.open && purchase.matches(":modal") === desktop.matches) {
+    purchase.close();
+    showWishlistPanel();
+  } else {
+    placeDetail();
   }
 }
 
 function openItem(id, variant, trigger) {
+  if ($("wishlist").open) closeWishlist(false);
   const previous = detailState;
   detailTrigger = trigger;
   detailState = { id, variant };
@@ -337,9 +359,13 @@ function openItem(id, variant, trigger) {
 }
 
 function closeDetail() {
+  const id = detailState?.id;
   detailState = null;
   placeDetail();
-  if (detailTrigger?.isConnected) detailTrigger.focus({ preventScroll: true });
+  const original = detailTrigger?.isConnected
+    ? detailTrigger
+    : id && $("cards").querySelector(`[data-catalog-item="${CSS.escape(id)}"] .detail-link`);
+  original?.focus({ preventScroll: true });
 }
 
 function updateOwnedBadge() {
@@ -443,6 +469,13 @@ $("query").addEventListener("input", event => {
   renderResults();
 });
 document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && desktop.matches && !document.querySelector("dialog:modal")) {
+    if ($("wishlist").open) closeWishlist();
+    else if (detailState) closeDetail();
+    else return;
+    event.preventDefault();
+    return;
+  }
   if (event.key === "/" && !event.metaKey && !event.ctrlKey && !document.querySelector("dialog[open]") &&
     !event.target.matches("input, textarea, select, [contenteditable]")) {
     event.preventDefault();
@@ -484,7 +517,7 @@ $("cards").addEventListener("click", event => {
   if (!button) return;
   if (button.classList.contains("card-add")) {
     const item = byId.get(button.dataset.item);
-    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant));
+    openWishlist(item, item.variants.find(variant => variant.id === button.dataset.variant), button);
     return;
   }
   openItem(button.dataset.item, button.dataset.variant, button);
@@ -512,7 +545,8 @@ $("detail").addEventListener("cancel", event => {
 $("detail").addEventListener("click", event => {
   if (event.target === $("detail")) closeDetail();
 });
-desktop.addEventListener("change", placeDetail);
+desktop.addEventListener("change", syncPanelMode);
+$("data-dialog").addEventListener("close", syncPanelMode);
 $("detail-content").addEventListener("click", event => {
   if (event.target.closest("#detail-owned")) {
     toggleOwned();
@@ -520,7 +554,7 @@ $("detail-content").addEventListener("click", event => {
   }
   if (event.target.closest("#detail-purchase")) {
     const item = byId.get(detailState.id);
-    openWishlist(item, item.variants.find(variant => variant.id === detailState.variant));
+    openWishlist(item, item.variants.find(variant => variant.id === detailState.variant), event.target.closest("#detail-purchase"));
     return;
   }
   const style = event.target.closest("[data-style]");

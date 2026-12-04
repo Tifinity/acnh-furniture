@@ -16,7 +16,7 @@
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span> 动森物品图鉴</a>
       <div class="top-actions">
         <button id="data-open" class="button quiet" type="button">数据管理</button>
-        <button id="wishlist-open" class="button primary" type="button">采购清单 <span id="wishlist-count">0</span></button>
+        <button id="wishlist-open" class="button primary" type="button" aria-controls="wishlist" aria-expanded="false">采购清单 <span id="wishlist-count">0</span></button>
         <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
@@ -66,7 +66,6 @@
         <div id="cards" class="cards"></div>
         <nav id="pagination" class="pagination" aria-label="结果分页"></nav>
       </section>
-      <aside id="detail-sidebar" class="detail-sidebar" aria-label="物品详情" hidden></aside>
     </div>
     <footer>
       <span id="footer-count"></span>
@@ -74,6 +73,7 @@
     </footer>
   </main>
 
+  <aside id="detail-sidebar" class="detail-sidebar" aria-labelledby="detail-title" hidden></aside>
   <dialog id="detail" class="item-dialog" aria-labelledby="detail-title"></dialog>
   <section id="item-detail" class="item-detail" hidden>
     <div id="detail-content"></div>

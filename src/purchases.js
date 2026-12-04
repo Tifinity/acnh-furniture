@@ -76,6 +76,7 @@ try {
 } catch {}
 
 let pendingPurchase = null;
+let wishlistTrigger = null;
 
 function currentGroup() {
   return wishlist.groups.find(group => group.id === wishlist.active);
@@ -159,7 +160,26 @@ function renderWishlist() {
   renderBudget(group);
 }
 
-function openWishlist(item, variant) {
+function showWishlistPanel() {
+  const dialog = $("wishlist");
+  if (!dialog.open) {
+    if (desktop.matches) dialog.show();
+    else {
+      if ($("detail").open) $("detail").close();
+      dialog.showModal();
+    }
+  }
+  placeDetail();
+}
+
+function closeWishlist(restoreFocus = true) {
+  if (!restoreFocus) wishlistTrigger = null;
+  $("wishlist").close();
+  placeDetail();
+}
+
+function openWishlist(item, variant, trigger) {
+  wishlistTrigger = trigger;
   $("wishlist-status").textContent = "";
   $("add-purchase").reset();
   pendingPurchase = item && variant ? { itemId: item.id, variantId: variant.id } : null;
@@ -176,7 +196,7 @@ function openWishlist(item, variant) {
     $("purchase-custom").hidden = custom.length === 1;
   }
   renderWishlist();
-  if (!$("wishlist").open) $("wishlist").showModal();
+  showWishlistPanel();
   $("wishlist").scrollTop = 0;
   if (pendingPurchase) $("group-choice").focus({ preventScroll: true });
 }
@@ -191,11 +211,15 @@ function selectWishlistGroup(id) {
 }
 
 function setupWishlist() {
-  $("wishlist-open").addEventListener("click", () => openWishlist());
+  $("wishlist-open").addEventListener("click", event => openWishlist(null, null, event.currentTarget));
   $("wishlist").addEventListener("close", () => {
     if ($("wishlist").open) return;
     pendingPurchase = null;
     placeDetail();
+    const trigger = wishlistTrigger;
+    wishlistTrigger = null;
+    if (trigger?.isConnected && !trigger.closest("[hidden]")) trigger.focus({ preventScroll: true });
+    else if (trigger && detailState) $("detail-title").focus({ preventScroll: true });
   });
   $("groups").addEventListener("click", event => {
     const button = event.target.closest("[data-group]");

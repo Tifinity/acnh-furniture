@@ -250,7 +250,6 @@ function selectWishlistGroup(id) {
     button.setAttribute("aria-pressed", String(button.dataset.group === id));
   }
   renderWishlistContents(group);
-  releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
   popBubbleSurface($("list-lines"));
 }
 
@@ -398,7 +397,6 @@ function setupWishlist() {
     wishlist.active = id;
     saveWishlist();
     renderWishlist();
-    releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
     popBubbleSurface($("list-lines"));
   });
   $("add-purchase").addEventListener("submit", event => {
@@ -426,7 +424,6 @@ function setupWishlist() {
     renderWishlist();
     const confirmation = $("wishlist-status");
     confirmation.focus({ preventScroll: true });
-    releaseBubbles(confirmation);
     popBubbleSurface(confirmation);
   });
   $("list-lines").addEventListener("change", event => {

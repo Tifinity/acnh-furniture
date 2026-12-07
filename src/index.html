@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#32996d">
+  <meta name="theme-color" content="#f7f3e4">
   <meta name="recognition-api" content="">
   <meta name="description" content="集合啦！动物森友会简体中文图鉴。查看真实物品图，按款式记录拥有状态。">
   <title>动森物品图鉴 · 岛屿收藏手账</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2343ad7e'/%3E%3Cpath d='M45 19c-13 1-23 9-25 22 4 2 9 2 14 0 8-3 13-11 11-22zm-15 6a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z' fill='%23fffdf5'/%3E%3Cpath d='M20 43c-2 2-4 5-5 8' stroke='%23fffdf5' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='18' fill='%23fffdf5' stroke='%2343b282' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23e5f6ec'/%3E%3Cpath d='M45 18c-13.5.9-23.5 9.3-25.2 22.3 4.8 2.2 10.2 2.2 15.2.2 8.2-3.2 12.2-11.5 10-22.5Z' fill='%233eb480'/%3E%3Ccircle cx='30.5' cy='27' r='3.6' fill='%23fffdf5'/%3E%3Cpath d='M21 41c-2.2 2-4 4.5-5 7.2' stroke='%2328865d' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M49 12l1.4 3.4 3.6.4-2.7 2.4.8 3.5-3.1-1.9-3.1 1.9.8-3.5-2.7-2.4 3.6-.4L49 12Z' fill='%23f4c44e'/%3E%3C/svg%3E">
   <style>/* BUILD:STYLE */</style>
 </head>
 <body>
@@ -16,22 +16,34 @@
     <div class="topbar-inner">
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页">
         <span class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-            <path d="M27.8 7.6c-9.8.6-17.6 6.8-19 16.5 3.6 1.7 7.8 1.7 11.7.1 6.3-2.5 9.4-8.8 7.3-16.6Z" fill="#3da87a"/>
-            <circle cx="17.2" cy="14.2" r="2.7" fill="#fffdf5"/>
-            <path d="M9.6 24.4c-1.8 1.6-3.1 3.5-3.8 5.4" stroke="#2a855e" stroke-width="3" stroke-linecap="round"/>
+          <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+            <rect x="2" y="2" width="44" height="44" rx="14" fill="#fffdf5" stroke="#cde7d6" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="17" fill="#e5f6ec"/>
+            <path d="M34.5 13.5C24.2 14.2 16.4 20.8 15 30.8c3.7 1.7 8 1.7 12 .2 6.4-2.5 9.5-9 7.5-17.5Z" fill="#3bb17e"/>
+            <path d="M33.2 15.2c-6.8 1.2-12.1 5.8-14.2 12.6" stroke="#7ce0ae" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+            <circle cx="22.8" cy="20.4" r="2.8" fill="#fffdf5"/>
+            <path d="M15.8 31.2c-1.7 1.5-3 3.4-3.7 5.3" stroke="#28855d" stroke-width="3" stroke-linecap="round"/>
+            <path d="M37 8.5l1.1 2.7 2.9.3-2.2 1.9.6 2.8-2.4-1.5-2.4 1.5.6-2.8-2.2-1.9 2.9-.3L37 8.5Z" fill="#f3be3f"/>
           </svg>
         </span>
         <span class="brand-text">
-          <strong>动森物品图鉴</strong>
-          <small>Nook Catalog</small>
+          <h1 id="main-title">动森物品图鉴</h1>
+          <small>NOOK CATALOG</small>
         </span>
       </a>
+      <div class="topbar-search" id="desktop-search">
+        <form id="search-form" role="search">
+          <label class="sr-only" for="query">搜索物品</label>
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" type="search" placeholder="搜索简中、英文、日文名称" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+      </div>
       <div class="top-actions" id="desktop-actions">
         <button id="scan-open" class="button quiet" type="button" hidden>截图识别</button>
         <button id="data-open" class="button quiet" type="button">数据管理</button>
         <button id="wishlist-open" class="button primary" type="button" aria-controls="wishlist" aria-expanded="false">采购清单 <span id="wishlist-count">0</span></button>
-        <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
+        <button id="owned-open" class="button outline" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
   </header>
@@ -57,51 +69,31 @@
       <div class="phone-color-header"><strong>款式颜色</strong><button class="button outline" type="button" popovertarget="phone-color-menu" popovertargetaction="hide">完成</button></div>
       <div id="phone-color-options"></div>
     </section>
-    <section class="intro" aria-labelledby="main-title">
-      <div class="intro-copy" id="desktop-search">
-        <p class="intro-meta" id="data-version"></p>
-        <h1 id="main-title">动森物品图鉴</h1>
-        <p class="intro-caption">查名字、颜色和占地，按款式记录岛上的收藏。</p>
-        <form id="search-form" role="search">
-          <label class="sr-only" for="query">搜索物品</label>
-          <span class="search-icon" aria-hidden="true"></span>
-          <input id="query" type="search" placeholder="搜索简中、英文、日文名称" autocomplete="off">
-          <kbd aria-hidden="true">/</kbd>
-        </form>
-      </div>
-      <div class="intro-grid" aria-hidden="true">
-        <span class="grid-tile grid-tile-a">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M19 5C11.8 5.5 6.2 10 5 17.2c2.7 1.3 5.8 1.3 8.6.1 4.6-1.9 6.9-6.5 5.4-12.3Z" fill="#fffdf5"/><circle cx="11.2" cy="10" r="1.9" fill="#3da87a"/></svg>
-        </span>
-        <span class="grid-tile grid-tile-b">
-          <svg viewBox="0 0 28 28" width="24" height="24" fill="none"><path d="M14 5.5c-1.8 0-3.2 1.2-3.7 2.8h7.4c-.5-1.6-1.9-2.8-3.7-2.8Z" fill="#d98723"/><path d="M9.2 9.4h9.6c2.6 2.2 4.2 5.4 4.2 8.2 0 3.7-3.4 5.9-9 5.9s-9-2.2-9-5.9c0-2.8 1.6-6 4.2-8.2Z" fill="#f6c74e"/><path d="M9.5 9.6h9" stroke="#e45f4f" stroke-width="2.2" stroke-linecap="round"/><path d="M14 13.4l.85 1.8 1.95.25-1.45 1.35.35 1.95-1.7-.95-1.7.95.35-1.95-1.45-1.35 1.95-.25.85-1.8Z" fill="#fff7d6"/></svg>
-        </span>
-        <span class="grid-tile grid-tile-c">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 2.5l1.9 4.7 5.1.5-3.9 3.3 1.2 5-4.3-2.7-4.3 2.7 1.2-5-3.9-3.3 5.1-.5L10 2.5Z" fill="#fffdf5"/></svg>
-        </span>
-        <span class="intro-bubble"></span><span class="intro-bubble"></span><span class="intro-bubble"></span>
-      </div>
-    </section>
-
     <nav id="categories" class="categories" aria-label="物品大类"></nav>
     <div class="content-layout">
-      <details class="filters" id="filters-panel" open>
-        <summary><span>筛选条件</span><span id="filter-active-count" class="filter-active-badge" hidden>0</span></summary>
-        <div class="filter-body">
-          <label for="ownership">拥有状态</label>
-          <select id="ownership"><option value="">全部款式</option><option value="owned">已拥有</option><option value="missing">未拥有</option></select>
-          <label for="version">加入版本</label>
-          <select id="version"></select>
-          <label for="size">占地尺寸</label>
-          <select id="size"></select>
-          <label for="channel">获取渠道</label>
-          <select id="channel"></select>
-          <label for="theme">快乐家主题</label>
-          <select id="theme"></select>
-          <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
-          <button id="reset" class="button outline" type="button">清空筛选</button>
-        </div>
-      </details>
+      <div class="sidebar-stack">
+        <details class="filters" id="filters-panel" open>
+          <summary><span>筛选条件</span><span id="filter-active-count" class="filter-active-badge" hidden>0</span></summary>
+          <div class="filter-body">
+            <label for="ownership">拥有状态</label>
+            <select id="ownership"><option value="">全部款式</option><option value="owned">已拥有</option><option value="missing">未拥有</option></select>
+            <label for="version">加入版本</label>
+            <select id="version"></select>
+            <label for="size">占地尺寸</label>
+            <select id="size"></select>
+            <label for="channel">获取渠道</label>
+            <select id="channel"></select>
+            <label for="theme">快乐家主题</label>
+            <select id="theme"></select>
+            <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
+            <button id="reset" class="button outline" type="button">清空筛选</button>
+          </div>
+        </details>
+        <aside class="catalog-stamp" aria-label="图鉴信息">
+          <p class="stamp-meta" id="data-version"></p>
+          <p class="stamp-tip">按 <kbd>/</kbd> 快速搜索 · 收藏保存在本地</p>
+        </aside>
+      </div>
       <section class="results" id="results" aria-label="查询结果" tabindex="-1">
         <div class="results-bar">
           <h2 id="results-count" aria-live="polite">正在读取图鉴</h2>

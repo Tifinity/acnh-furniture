@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#32996d">
+  <meta name="theme-color" content="#f7f3e4">
   <meta name="recognition-api" content="">
   <meta name="description" content="集合啦！动物森友会简体中文图鉴。查看真实物品图，按款式记录拥有状态。">
   <title>动森物品图鉴 · 岛屿收藏手账</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2343ad7e'/%3E%3Cpath d='M45 19c-13 1-23 9-25 22 4 2 9 2 14 0 8-3 13-11 11-22zm-15 6a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z' fill='%23fffdf5'/%3E%3Cpath d='M20 43c-2 2-4 5-5 8' stroke='%23fffdf5' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='18' fill='%23fffdf5' stroke='%2343b282' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23e5f6ec'/%3E%3Cpath d='M45 18c-13.5.9-23.5 9.3-25.2 22.3 4.8 2.2 10.2 2.2 15.2.2 8.2-3.2 12.2-11.5 10-22.5Z' fill='%233eb480'/%3E%3Ccircle cx='30.5' cy='27' r='3.6' fill='%23fffdf5'/%3E%3Cpath d='M21 41c-2.2 2-4 4.5-5 7.2' stroke='%2328865d' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M49 12l1.4 3.4 3.6.4-2.7 2.4.8 3.5-3.1-1.9-3.1 1.9.8-3.5-2.7-2.4 3.6-.4L49 12Z' fill='%23f4c44e'/%3E%3C/svg%3E">
   <style>:root {
   color-scheme: light;
   /* Animal Crossing: New Horizons palette */
@@ -100,15 +100,17 @@ small, .muted { color: var(--muted); }
   box-shadow: var(--shadow-soft);
 }
 
-/* ==================== Topbar (NookPhone Header) ==================== */
+/* ==================== Topbar (NookPhone Cream Header) ==================== */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 4;
-  background: linear-gradient(180deg, #43b081 0%, #34986d 100%);
-  color: #fffdf5;
-  border-bottom: 3px solid #267854;
-  box-shadow: 0 4px 16px rgba(45, 102, 74, 0.18);
+  background: rgba(255, 253, 245, 0.94);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  border-top: 4px solid var(--green);
+  border-bottom: 2px solid var(--line);
+  box-shadow: 0 4px 16px rgba(108, 84, 52, 0.08);
 }
 .topbar-inner, .workspace {
   max-width: 1400px;
@@ -117,57 +119,60 @@ small, .muted { color: var(--muted); }
 }
 .topbar-inner {
   min-height: 70px;
-  display: flex;
+  padding-block: .55rem;
+  display: grid;
+  grid-template-columns: auto minmax(200px, 460px) auto;
   align-items: center;
   justify-content: space-between;
-  gap: .75rem;
+  gap: .85rem 1.25rem;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: .7rem;
-  color: #fffdf5;
+  gap: .65rem;
+  color: var(--ink-strong);
   text-decoration: none;
   white-space: nowrap;
 }
-.brand:hover { color: #fffdf5; }
+.brand:hover { color: var(--green-deep); }
 .brand-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
-  background: #fffdf5;
-  border: 2px solid #c6ebd7;
-  box-shadow: 0 3px 0 #257652;
-  transform: rotate(-4deg);
-  transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1);
+  flex: 0 0 auto;
+  filter: drop-shadow(0 3px 0 rgba(45, 138, 98, 0.22));
+  transition: transform 240ms cubic-bezier(.34, 1.56, .64, 1);
 }
-.brand:hover .brand-icon { transform: rotate(4deg) scale(1.06); }
+.brand:hover .brand-icon { transform: rotate(-6deg) scale(1.07); }
 .brand-text {
   display: flex;
   flex-direction: column;
   line-height: 1.12;
 }
-.brand-text strong {
-  font-size: 1.08rem;
-  font-weight: 800;
-  letter-spacing: .01em;
-  text-shadow: 0 1px 0 rgba(25, 86, 60, 0.35);
+.brand-text h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -.01em;
+  color: var(--ink-strong);
 }
 .brand-text small {
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .08em;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .1em;
   text-transform: uppercase;
-  color: #d6f5e5;
+  color: var(--green-dark);
+}
+
+.topbar-search {
+  width: 100%;
+  min-width: 0;
 }
 
 .top-actions, .button-row {
   display: flex;
   align-items: center;
-  gap: .55rem;
+  gap: .5rem;
   flex-wrap: wrap;
 }
 
@@ -176,13 +181,13 @@ small, .muted { color: var(--muted); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .42rem;
-  min-height: 40px;
-  padding: .48rem 1rem;
+  gap: .4rem;
+  min-height: 39px;
+  padding: .42rem .92rem;
   border: 2px solid transparent;
   border-radius: var(--radius-pill);
   text-decoration: none;
-  font-size: .875rem;
+  font-size: .86rem;
   font-weight: 750;
   line-height: 1.3;
 }
@@ -216,37 +221,30 @@ small, .muted { color: var(--muted); }
   color: var(--ink-strong);
 }
 
-.top-actions .primary {
-  background: #fffdf5;
-  border-color: #d4ecd9;
-  color: var(--green-deep);
-  box-shadow: 0 3px 0 #237451;
-}
-.top-actions .primary:hover {
-  background: #fff8de;
-  border-color: #f3d583;
-  color: var(--ink-strong);
-}
+.top-actions .button { white-space: nowrap; }
 .top-actions .quiet {
-  color: #f2fff8;
-  background: rgba(255, 253, 245, 0.14);
-  border-color: rgba(255, 253, 245, 0.24);
+  color: var(--ink);
+  padding-inline: .72rem;
 }
 .top-actions .quiet:hover {
-  background: rgba(255, 253, 245, 0.26);
-  color: #fffdf5;
+  background: var(--surface-warm);
+  color: var(--ink-strong);
 }
 
 #owned-count, #wishlist-count {
-  min-width: 1.55rem;
-  padding: .08rem .42rem;
+  min-width: 1.5rem;
+  padding: .06rem .4rem;
   border-radius: var(--radius-pill);
   background: var(--bell-soft);
   color: var(--bell-ink);
-  font-size: .78rem;
+  font-size: .76rem;
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.button.primary #wishlist-count {
+  background: rgba(255, 253, 245, 0.94);
+  color: var(--green-deep);
 }
 #owned-open[aria-pressed="true"] {
   background: var(--bell-soft);
@@ -264,191 +262,70 @@ small, .muted { color: var(--muted); }
   outline-offset: 3px;
 }
 
-/* ==================== Hero Banner (Island Passport Card) ==================== */
-.intro {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  min-height: 228px;
-  margin-block: 1.4rem 1.2rem;
-  padding: clamp(1.4rem, 3.2vw, 2.55rem) clamp(1.4rem, 3.6vw, 2.8rem);
-  border: 2px solid #d7e6cf;
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at 86% 24%, rgba(125, 201, 94, 0.22), transparent 44%),
-    radial-gradient(circle at 12% 88%, rgba(242, 190, 66, 0.18), transparent 40%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 253, 245, 0.55) 0 14px,
-      rgba(232, 244, 229, 0.55) 14px 28px
-    ),
-    #eef6e8;
-  box-shadow: 0 6px 0 #d5e1cb, var(--shadow-soft);
-}
-.intro::before {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  border: 2px dashed rgba(94, 152, 114, 0.30);
-  border-radius: 20px;
-  pointer-events: none;
-}
-
-.intro-copy {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 600px);
-}
-.intro-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .24rem .75rem;
-  border-radius: var(--radius-pill);
-  background: #fffdf5;
-  border: 1.5px solid #cde2c6;
-  color: var(--green-dark);
-  font-size: .8rem;
-  font-weight: 800;
-  box-shadow: 0 2px 0 rgba(124, 165, 128, 0.22);
-}
-.intro-meta::before {
-  content: "✦";
-  color: var(--bell-deep);
-}
-h1 {
-  margin-block: .48rem .28rem;
-  font-size: clamp(2rem, 4.6vw, 3.15rem);
-  font-weight: 850;
-  line-height: 1.14;
-  letter-spacing: -.02em;
-  color: var(--ink-strong);
-}
-.intro-caption {
-  color: #6b5844;
-  margin-bottom: 1.15rem;
-  font-size: .96rem;
-}
-
+/* ==================== Search Pill (Embedded in Topbar) ==================== */
 #search-form {
   display: flex;
-  gap: .7rem;
+  gap: .62rem;
   align-items: center;
-  padding: 0 1rem;
-  background: var(--surface);
-  border: 2px solid #d5c9ad;
+  padding: 0 .88rem;
+  background: #f6f1e1;
+  border: 2px solid var(--line);
   border-radius: var(--radius-pill);
-  box-shadow: 0 3px 0 rgba(169, 150, 113, 0.25), inset 0 2px 4px rgba(102, 82, 50, 0.05);
+  box-shadow: inset 0 2px 4px rgba(102, 82, 50, 0.05);
 }
 #search-form:focus-within {
+  background: var(--surface);
   border-color: var(--green);
-  box-shadow: 0 0 0 4px rgba(61, 168, 122, 0.20), 0 3px 0 rgba(44, 138, 98, 0.25);
+  box-shadow: 0 0 0 4px rgba(61, 168, 122, 0.18);
 }
 #query {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 40px;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--ink-strong);
-  font-size: .96rem;
+  font-size: .92rem;
 }
-#query::placeholder { color: #a18f78; }
+#query::placeholder { color: #9c8a73; }
 .search-icon {
-  width: 15px;
-  height: 15px;
-  border: 2.5px solid var(--green);
+  width: 14px;
+  height: 14px;
+  border: 2.3px solid var(--green);
   border-radius: 50%;
   position: relative;
   flex-shrink: 0;
-  margin-right: 2px;
+  margin-right: 1px;
 }
 .search-icon::after {
   content: "";
-  width: 7px;
-  height: 2.5px;
+  width: 6.5px;
+  height: 2.3px;
   border-radius: 2px;
   background: var(--green);
   position: absolute;
-  right: -5px;
+  right: -4.5px;
   bottom: -2px;
   transform: rotate(45deg);
 }
 kbd {
-  background: var(--surface-warm);
+  background: var(--surface);
   border: 1.5px solid var(--line);
   border-bottom-width: 3px;
   color: var(--muted);
-  border-radius: 8px;
-  padding: .05rem .45rem;
-  font-size: .78rem;
+  border-radius: 7px;
+  padding: .02rem .4rem;
+  font-size: .74rem;
   font-weight: 800;
-}
-
-/* Decorative ACNH Island Grid */
-.intro-grid {
-  --cell: 34px;
-  position: relative;
-  width: min(28vw, 340px);
-  height: 176px;
-  background-image:
-    linear-gradient(rgba(104, 163, 121, 0.26) 1.5px, transparent 1.5px),
-    linear-gradient(90deg, rgba(104, 163, 121, 0.26) 1.5px, transparent 1.5px);
-  background-size: var(--cell) var(--cell);
-  border-radius: 16px;
-  mask-image: linear-gradient(90deg, transparent, black 18%, black 92%, transparent);
-  flex: 0 0 auto;
-}
-.grid-tile {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 2px solid #2d8b62;
-  border-radius: 14px;
-  background: #49b785;
-  box-shadow: 0 4px 0 #267854;
-}
-.grid-tile-a {
-  left: 19%;
-  top: 19%;
-  width: 68px;
-  height: 36px;
-  transform: rotate(-3deg);
-}
-.grid-tile-b {
-  left: 47%;
-  top: 38%;
-  width: 68px;
-  height: 68px;
-  border-radius: 20px;
-  background: var(--bell-soft);
-  border-color: #d9a02b;
-  box-shadow: 0 4px 0 #be8419;
-  transform: rotate(3deg);
-}
-.grid-tile-c {
-  left: 22%;
-  top: 63%;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--sky);
-  border-color: #469c96;
-  box-shadow: 0 4px 0 #35807b;
-  transform: rotate(-6deg);
 }
 
 /* ==================== Category Pills ==================== */
 .categories {
   display: flex;
-  gap: .5rem;
+  gap: .48rem;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+  margin-block: 1.15rem 1.1rem;
 }
 .chip {
   display: inline-flex;
@@ -464,9 +341,17 @@ kbd {
   font-weight: 750;
   box-shadow: 0 3px 0 #e0d4b7;
 }
-.chip-icon {
-  font-size: 1rem;
-  line-height: 1;
+.chip-icon-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 1px rgba(67, 50, 35, 0.16));
+  transition: transform 200ms cubic-bezier(.34, 1.56, .64, 1);
+}
+.chip:hover .chip-icon-img,
+.chip[aria-pressed="true"] .chip-icon-img {
+  transform: scale(1.12);
 }
 .chip small {
   padding: .06rem .42rem;
@@ -499,6 +384,43 @@ kbd {
   grid-template-columns: minmax(215px, 242px) minmax(0, 1fr);
   gap: 1.35rem;
   align-items: start;
+}
+
+.sidebar-stack {
+  display: grid;
+  gap: .85rem;
+}
+
+.catalog-stamp {
+  padding: .78rem .95rem;
+  border: 2px dashed #c8dec4;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 92% 18%, rgba(242, 190, 66, 0.16), transparent 45%),
+    #f1f8ee;
+  color: var(--ink);
+}
+.stamp-meta {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--green-deep);
+}
+.stamp-meta::before {
+  content: "✦";
+  color: var(--bell-deep);
+}
+.stamp-tip {
+  margin-top: .32rem;
+  font-size: .74rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.stamp-tip kbd {
+  padding: 0 .32rem;
+  font-size: .7rem;
 }
 
 .filters {
@@ -1333,7 +1255,7 @@ dialog::backdrop {
 /* ==================== Detail Fields (Notebook Ledger) ==================== */
 .detail-fields {
   margin: .2rem 0 0;
-  padding: .15rem .5rem;
+  padding: .2rem .7rem;
   border-radius: 16px;
   background: #fcf8ea;
   border: 1.5px solid #ebe0c6;
@@ -1341,48 +1263,28 @@ dialog::backdrop {
 .detail-row {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  align-items: start;
-  gap: .45rem .6rem;
-  padding: .56rem .18rem;
+  align-items: baseline;
+  gap: .45rem .8rem;
+  padding: .56rem .1rem;
   border-bottom: 1.5px dashed #e6d9be;
   font-size: .86rem;
 }
 .detail-row:last-child { border-bottom: 0; }
 .detail-row > dt {
-  display: flex;
-  gap: .44rem;
-  align-items: center;
   color: var(--muted);
-  font-size: .8rem;
+  font-size: .82rem;
   font-weight: 750;
+  white-space: nowrap;
 }
 .detail-row > dd {
-  margin: .12rem 0 0;
+  margin: 0;
   min-width: 0;
   text-align: right;
   font-weight: 650;
   color: var(--ink-strong);
   overflow-wrap: anywhere;
 }
-.row-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.55rem;
-  aspect-ratio: 1;
-  flex-shrink: 0;
-  color: var(--green-deep);
-  background: var(--mint);
-  border-radius: 50%;
-  font-size: .7rem;
-  font-weight: 850;
-}
-.buy-row .row-icon { color: #1e6c52; background: #d5f2e4; }
-.price-row .row-icon { color: var(--bell-ink); background: var(--bell-soft); }
 .price-row dd { color: var(--bell-ink); font-weight: 800; }
-.hha-row .row-icon { color: #a5541a; background: #fdebd5; }
-.capture-row .row-icon { color: #206b72; background: var(--sky-soft); }
-.event-row .row-icon { color: #ad3f56; background: #fce2e8; }
-.diy-row .row-icon { color: #7a5228; background: #f2e4cc; }
 
 .event-value + .event-value { margin-top: .38rem; }
 .event-value small { display: block; margin-top: .12rem; }
@@ -1627,28 +1529,8 @@ dialog::backdrop {
 }
 .scroll-top:hover { background: #46b887; }
 
-/* ==================== ACNH Bouncy Motion & Bubbles ==================== */
-.intro-bubble {
-  position: absolute;
-  width: var(--bubble-size);
-  aspect-ratio: 1;
-  left: var(--bubble-left);
-  top: var(--bubble-top);
-  border: 1.5px solid rgba(93, 179, 146, 0.55);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 26%, #fffdf7f2 0 12%, transparent 28%),
-    linear-gradient(150deg, rgba(255, 253, 240, 0.68), rgba(140, 215, 185, 0.42));
-  box-shadow: inset 0 -.2rem .45rem rgba(107, 196, 190, 0.24);
-  pointer-events: none;
-}
-.intro-bubble:nth-of-type(4) { --bubble-size: 38px; --bubble-left: 20%; --bubble-top: 6%; --bubble-delay: 40ms; }
-.intro-bubble:nth-of-type(5) { --bubble-size: 24px; --bubble-left: 76%; --bubble-top: 24%; --bubble-delay: 190ms; }
-.intro-bubble:nth-of-type(6) { --bubble-size: 50px; --bubble-left: 69%; --bubble-top: 45%; --bubble-delay: 90ms; }
-.bubble-burst { display: none; }
-
+/* ==================== ACNH Pocket-Bubble Overlay Transitions ==================== */
 @media (prefers-reduced-motion: no-preference) {
-  .intro-bubble { animation: intro-bubble-rise 920ms cubic-bezier(.19, .78, .3, 1.12) var(--bubble-delay) both; }
   .button, .chip, .color-option, .style-option, .card-add, .close, .scroll-top {
     position: relative;
     transition: transform 170ms cubic-bezier(.34, 1.56, .64, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
@@ -1659,64 +1541,49 @@ dialog::backdrop {
     transform: translateY(2px) scale(.95);
     transition-duration: 75ms;
   }
-  #search-form { transition: box-shadow 200ms ease, border-color 160ms ease; }
+  #search-form { transition: box-shadow 200ms ease, border-color 160ms ease, background-color 160ms ease; }
   .card { transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1), box-shadow 200ms ease, border-color 160ms ease; }
   .card-graphic > .item-image { transition: transform 250ms cubic-bezier(.34, 1.56, .64, 1); }
-  .bubble-results > .card:nth-child(-n + 8) { animation: bubble-card-in 320ms cubic-bezier(.2, .82, .34, 1.08) backwards; }
-  .bubble-results > .card:nth-child(4n + 2) { animation-delay: 28ms; }
-  .bubble-results > .card:nth-child(4n + 3) { animation-delay: 56ms; }
-  .bubble-results > .card:nth-child(4n) { animation-delay: 84ms; }
+  .bubble-results > .card:nth-child(-n + 8) { animation: bubble-card-in 300ms cubic-bezier(.2, .82, .34, 1.08) backwards; }
+  .bubble-results > .card:nth-child(4n + 2) { animation-delay: 24ms; }
+  .bubble-results > .card:nth-child(4n + 3) { animation-delay: 48ms; }
+  .bubble-results > .card:nth-child(4n) { animation-delay: 72ms; }
 
+  /* ACNH pocket / menu bubble pop-in for floating panels & dialogs */
   .detail-sidebar:not([hidden]) {
-    animation: bubble-panel-in 340ms cubic-bezier(.22, .84, .34, 1.08) backwards;
-    transform-origin: 92% 12%;
+    animation: bubble-panel-in 360ms cubic-bezier(.22, 1.24, .36, 1) backwards;
+    transform-origin: center center;
   }
-  .bubble-burst {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-  }
-  .bubble-burst i {
-    --dx: 0px;
-    --dy: -30px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: var(--size, 10px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    border: 1.5px solid #48ad80;
-    background: radial-gradient(circle at 30% 25%, #fffdf5 0 18%, transparent 32%), linear-gradient(155deg, #fff4c2, #7ad3a4);
-    animation: bubble-release 520ms cubic-bezier(.16, .74, .32, 1) var(--delay, 0ms) both;
-  }
-  .bubble-burst i:nth-child(1) { --dx: -34px; --dy: -24px; --size: 10px; }
-  .bubble-burst i:nth-child(2) { --dx: -16px; --dy: -36px; --size: 13px; --delay: 25ms; border-color: #e0a726; background: #ffe478; }
-  .bubble-burst i:nth-child(3) { --dx: 12px; --dy: -40px; --size: 8px; --delay: 45ms; }
-  .bubble-burst i:nth-child(4) { --dx: 34px; --dy: -26px; --size: 13px; --delay: 10ms; border-color: #469c96; background: #9ce6e0; }
-  .bubble-burst i:nth-child(5) { --dx: 42px; --dy: -8px; --size: 9px; --delay: 55ms; border-color: #e0a726; background: #fff3c9; }
-  .bubble-burst i:nth-child(6) { --dx: -42px; --dy: -8px; --size: 7px; --delay: 55ms; }
 
   dialog {
     opacity: 0;
-    transform: var(--bubble-dialog-away, translateY(1rem) scale(.94));
-    transform-origin: var(--bubble-dialog-origin, center 76%);
-    transition: opacity 180ms ease, transform 270ms cubic-bezier(.22, .85, .36, 1.18), display 270ms allow-discrete, overlay 270ms allow-discrete;
+    transform: var(--bubble-dialog-away, translateY(14px) scale(.86));
+    transform-origin: var(--bubble-dialog-origin, center 58%);
+    transition:
+      opacity 200ms ease,
+      transform 340ms cubic-bezier(.22, 1.26, .36, 1),
+      display 340ms allow-discrete,
+      overlay 340ms allow-discrete;
   }
   dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
   dialog[open] { opacity: 1; transform: none; }
-  .wishlist-drawer { --bubble-dialog-away: translateX(1.35rem) scale(.97); --bubble-dialog-origin: right center; }
+  .wishlist-drawer {
+    --bubble-dialog-away: translateX(18px) scale(.88);
+    --bubble-dialog-origin: 85% 42%;
+  }
   dialog::backdrop {
     background: transparent;
-    transition: background-color 240ms ease, display 270ms allow-discrete, overlay 270ms allow-discrete;
+    transition: background-color 240ms ease, display 340ms allow-discrete, overlay 340ms allow-discrete;
   }
-  dialog[open]::backdrop { background: rgba(54, 42, 28, 0.48); }
+  dialog[open]::backdrop { background: rgba(54, 42, 28, 0.46); }
   .detail-sidebar:not([hidden]) ~ .wishlist-drawer:not([open]),
   body:has(#wishlist[open]) #detail:not([open]),
   body:has(#detail[open]) #wishlist:not([open]) { transition: none; }
   @starting-style {
-    dialog[open] { opacity: 0; transform: var(--bubble-dialog-away, translateY(1rem) scale(.94)); }
+    dialog[open] {
+      opacity: 0;
+      transform: var(--bubble-dialog-away, translateY(14px) scale(.86));
+    }
     dialog[open]::backdrop { background: transparent; }
   }
 }
@@ -1729,26 +1596,15 @@ dialog::backdrop {
   .card-graphic:hover > .item-image { transform: translateY(-3px) scale(1.08); }
 }
 
-@keyframes intro-bubble-rise {
-  from { opacity: 0; transform: translateY(22px) scale(.65); }
-  65% { opacity: 1; transform: translateY(-4px) scale(1.08); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes bubble-card-in {
   from { opacity: .62; scale: .96; translate: 0 10px; }
   70% { opacity: 1; scale: 1.015; translate: 0 -2px; }
   to { opacity: 1; scale: 1; translate: 0 0; }
 }
 @keyframes bubble-panel-in {
-  from { opacity: .54; scale: .95; translate: 10px 4px; }
-  68% { opacity: 1; scale: 1.015; translate: -1px 0; }
-  to { opacity: 1; scale: 1; translate: 0 0; }
-}
-@keyframes bubble-release {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
-  26% { opacity: .96; }
-  68% { opacity: .75; }
-  to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); }
+  0% { opacity: 0; scale: .84; translate: 0 14px; }
+  62% { opacity: 1; scale: 1.028; translate: 0 -2px; }
+  100% { opacity: 1; scale: 1; translate: 0 0; }
 }
 
 /* ==================== Responsive Breakpoints ==================== */
@@ -1757,6 +1613,17 @@ dialog::backdrop {
 
 @media (max-width: 1120px) {
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .topbar-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: .55rem;
+  }
+  .topbar-search {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .top-actions { justify-self: end; }
 }
 @media (max-width: 959px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1773,8 +1640,6 @@ dialog::backdrop {
     border-radius: var(--radius-pill);
   }
   .content-layout { grid-template-columns: 1fr; gap: .8rem; }
-  .intro { margin-top: 1rem; min-height: 0; }
-  .intro-grid { display: none; }
   .scroll-top {
     right: .9rem;
     bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
@@ -1788,7 +1653,7 @@ dialog::backdrop {
     padding-inline: var(--phone-gutter);
     padding-bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px));
   }
-  .topbar, .intro, #categories, #filters-panel, .sort, #footer-count { display: none; }
+  .topbar, #categories, .sidebar-stack, .sort, #footer-count { display: none; }
 
   .phone-filter-bar {
     position: sticky;
@@ -1959,22 +1824,34 @@ dialog::backdrop {
     <div class="topbar-inner">
       <a class="brand" href="#main-title" aria-label="动森物品图鉴首页">
         <span class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-            <path d="M27.8 7.6c-9.8.6-17.6 6.8-19 16.5 3.6 1.7 7.8 1.7 11.7.1 6.3-2.5 9.4-8.8 7.3-16.6Z" fill="#3da87a"/>
-            <circle cx="17.2" cy="14.2" r="2.7" fill="#fffdf5"/>
-            <path d="M9.6 24.4c-1.8 1.6-3.1 3.5-3.8 5.4" stroke="#2a855e" stroke-width="3" stroke-linecap="round"/>
+          <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+            <rect x="2" y="2" width="44" height="44" rx="14" fill="#fffdf5" stroke="#cde7d6" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="17" fill="#e5f6ec"/>
+            <path d="M34.5 13.5C24.2 14.2 16.4 20.8 15 30.8c3.7 1.7 8 1.7 12 .2 6.4-2.5 9.5-9 7.5-17.5Z" fill="#3bb17e"/>
+            <path d="M33.2 15.2c-6.8 1.2-12.1 5.8-14.2 12.6" stroke="#7ce0ae" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+            <circle cx="22.8" cy="20.4" r="2.8" fill="#fffdf5"/>
+            <path d="M15.8 31.2c-1.7 1.5-3 3.4-3.7 5.3" stroke="#28855d" stroke-width="3" stroke-linecap="round"/>
+            <path d="M37 8.5l1.1 2.7 2.9.3-2.2 1.9.6 2.8-2.4-1.5-2.4 1.5.6-2.8-2.2-1.9 2.9-.3L37 8.5Z" fill="#f3be3f"/>
           </svg>
         </span>
         <span class="brand-text">
-          <strong>动森物品图鉴</strong>
-          <small>Nook Catalog</small>
+          <h1 id="main-title">动森物品图鉴</h1>
+          <small>NOOK CATALOG</small>
         </span>
       </a>
+      <div class="topbar-search" id="desktop-search">
+        <form id="search-form" role="search">
+          <label class="sr-only" for="query">搜索物品</label>
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" type="search" placeholder="搜索简中、英文、日文名称" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+      </div>
       <div class="top-actions" id="desktop-actions">
         <button id="scan-open" class="button quiet" type="button" hidden>截图识别</button>
         <button id="data-open" class="button quiet" type="button">数据管理</button>
         <button id="wishlist-open" class="button primary" type="button" aria-controls="wishlist" aria-expanded="false">采购清单 <span id="wishlist-count">0</span></button>
-        <button id="owned-open" class="button primary" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
+        <button id="owned-open" class="button outline" type="button" aria-pressed="false">已拥有 <span id="owned-count">0</span></button>
       </div>
     </div>
   </header>
@@ -2000,51 +1877,31 @@ dialog::backdrop {
       <div class="phone-color-header"><strong>款式颜色</strong><button class="button outline" type="button" popovertarget="phone-color-menu" popovertargetaction="hide">完成</button></div>
       <div id="phone-color-options"></div>
     </section>
-    <section class="intro" aria-labelledby="main-title">
-      <div class="intro-copy" id="desktop-search">
-        <p class="intro-meta" id="data-version"></p>
-        <h1 id="main-title">动森物品图鉴</h1>
-        <p class="intro-caption">查名字、颜色和占地，按款式记录岛上的收藏。</p>
-        <form id="search-form" role="search">
-          <label class="sr-only" for="query">搜索物品</label>
-          <span class="search-icon" aria-hidden="true"></span>
-          <input id="query" type="search" placeholder="搜索简中、英文、日文名称" autocomplete="off">
-          <kbd aria-hidden="true">/</kbd>
-        </form>
-      </div>
-      <div class="intro-grid" aria-hidden="true">
-        <span class="grid-tile grid-tile-a">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M19 5C11.8 5.5 6.2 10 5 17.2c2.7 1.3 5.8 1.3 8.6.1 4.6-1.9 6.9-6.5 5.4-12.3Z" fill="#fffdf5"/><circle cx="11.2" cy="10" r="1.9" fill="#3da87a"/></svg>
-        </span>
-        <span class="grid-tile grid-tile-b">
-          <svg viewBox="0 0 28 28" width="24" height="24" fill="none"><path d="M14 5.5c-1.8 0-3.2 1.2-3.7 2.8h7.4c-.5-1.6-1.9-2.8-3.7-2.8Z" fill="#d98723"/><path d="M9.2 9.4h9.6c2.6 2.2 4.2 5.4 4.2 8.2 0 3.7-3.4 5.9-9 5.9s-9-2.2-9-5.9c0-2.8 1.6-6 4.2-8.2Z" fill="#f6c74e"/><path d="M9.5 9.6h9" stroke="#e45f4f" stroke-width="2.2" stroke-linecap="round"/><path d="M14 13.4l.85 1.8 1.95.25-1.45 1.35.35 1.95-1.7-.95-1.7.95.35-1.95-1.45-1.35 1.95-.25.85-1.8Z" fill="#fff7d6"/></svg>
-        </span>
-        <span class="grid-tile grid-tile-c">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 2.5l1.9 4.7 5.1.5-3.9 3.3 1.2 5-4.3-2.7-4.3 2.7 1.2-5-3.9-3.3 5.1-.5L10 2.5Z" fill="#fffdf5"/></svg>
-        </span>
-        <span class="intro-bubble"></span><span class="intro-bubble"></span><span class="intro-bubble"></span>
-      </div>
-    </section>
-
     <nav id="categories" class="categories" aria-label="物品大类"></nav>
     <div class="content-layout">
-      <details class="filters" id="filters-panel" open>
-        <summary><span>筛选条件</span><span id="filter-active-count" class="filter-active-badge" hidden>0</span></summary>
-        <div class="filter-body">
-          <label for="ownership">拥有状态</label>
-          <select id="ownership"><option value="">全部款式</option><option value="owned">已拥有</option><option value="missing">未拥有</option></select>
-          <label for="version">加入版本</label>
-          <select id="version"></select>
-          <label for="size">占地尺寸</label>
-          <select id="size"></select>
-          <label for="channel">获取渠道</label>
-          <select id="channel"></select>
-          <label for="theme">快乐家主题</label>
-          <select id="theme"></select>
-          <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
-          <button id="reset" class="button outline" type="button">清空筛选</button>
-        </div>
-      </details>
+      <div class="sidebar-stack">
+        <details class="filters" id="filters-panel" open>
+          <summary><span>筛选条件</span><span id="filter-active-count" class="filter-active-badge" hidden>0</span></summary>
+          <div class="filter-body">
+            <label for="ownership">拥有状态</label>
+            <select id="ownership"><option value="">全部款式</option><option value="owned">已拥有</option><option value="missing">未拥有</option></select>
+            <label for="version">加入版本</label>
+            <select id="version"></select>
+            <label for="size">占地尺寸</label>
+            <select id="size"></select>
+            <label for="channel">获取渠道</label>
+            <select id="channel"></select>
+            <label for="theme">快乐家主题</label>
+            <select id="theme"></select>
+            <fieldset id="desktop-color-options"><legend>款式颜色</legend><div id="colors" class="color-options"></div></fieldset>
+            <button id="reset" class="button outline" type="button">清空筛选</button>
+          </div>
+        </details>
+        <aside class="catalog-stamp" aria-label="图鉴信息">
+          <p class="stamp-meta" id="data-version"></p>
+          <p class="stamp-tip">按 <kbd>/</kbd> 快速搜索 · 收藏保存在本地</p>
+        </aside>
+      </div>
       <section class="results" id="results" aria-label="查询结果" tabindex="-1">
         <div class="results-bar">
           <h2 id="results-count" aria-live="polite">正在读取图鉴</h2>
@@ -2419,29 +2276,14 @@ function popBubbleSurface(element) {
   }
   const motion = element.animate([
     { opacity: .76, translate: "0 6px", scale: .94 },
-    { opacity: 1, translate: "0 -2px", scale: 1.03, offset: .62 },
+    { opacity: 1, translate: "0 -2px", scale: 1.028, offset: .62 },
     { opacity: 1, translate: "0 0", scale: 1 },
-  ], { duration: 310, easing: "cubic-bezier(.22, .85, .36, 1.18)" });
+  ], { duration: 300, easing: "cubic-bezier(.22, .85, .36, 1.18)" });
   motion.id = "catalogue-bubble-pop";
-}
-
-function releaseBubbles(anchor) {
-  if (reducedMotion.matches || !anchor?.isConnected) return;
-  anchor.querySelector(":scope > .bubble-burst")?.remove();
-  const burst = document.createElement("span");
-  burst.className = "bubble-burst";
-  burst.setAttribute("aria-hidden", "true");
-  for (let index = 0; index < 6; index += 1) {
-    const bubble = document.createElement("i");
-    burst.append(bubble);
-  }
-  anchor.append(burst);
-  setTimeout(() => burst.remove(), 650);
 }
 
 reducedMotion.addEventListener("change", event => {
   if (!event.matches) return;
-  for (const burst of document.querySelectorAll(".bubble-burst")) burst.remove();
   for (const animation of document.getAnimations()) {
     if (animation.id === "catalogue-bubble-pop") animation.cancel();
   }
@@ -2699,7 +2541,6 @@ function selectWishlistGroup(id) {
     button.setAttribute("aria-pressed", String(button.dataset.group === id));
   }
   renderWishlistContents(group);
-  releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
   popBubbleSurface($("list-lines"));
 }
 
@@ -2847,7 +2688,6 @@ function setupWishlist() {
     wishlist.active = id;
     saveWishlist();
     renderWishlist();
-    releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
     popBubbleSurface($("list-lines"));
   });
   $("add-purchase").addEventListener("submit", event => {
@@ -2875,7 +2715,6 @@ function setupWishlist() {
     renderWishlist();
     const confirmation = $("wishlist-status");
     confirmation.focus({ preventScroll: true });
-    releaseBubbles(confirmation);
     popBubbleSurface(confirmation);
   });
   $("list-lines").addEventListener("change", event => {
@@ -3392,9 +3231,21 @@ const phone = matchMedia("(max-width: 760px)");
 const phoneSelects = [...document.querySelectorAll("[data-phone-filter]")];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 const CATEGORY_ICON = {
-  "": "🍃", furniture: "🛋️", small: "🪴", wall: "🖼️", ceiling: "💡",
-  wallpaper: "🎨", flooring: "🪵", rug: "🧶", clothing: "👕",
-  fossils: "🦴", creatures: "🐾", fish: "🐟", insects: "🦋", sea: "🐚", plants: "🌷",
+  "": "FtrIcon/RugOtherLeafM00.png",
+  furniture: "FtrIcon/FtrWoodenBedW_Remake_0_0.png",
+  small: "FtrIcon/FtrCoffeecup_Remake_0_0.png",
+  wall: "FtrIcon/FtrCuteClockW_Remake_0_0.png",
+  ceiling: "FtrIcon/FtrChandelierRetroCeilingL_Remake_0_0.png",
+  wallpaper: "FtrIcon/RoomTexWallFlower03.png",
+  flooring: "FtrIcon/RoomTexFloorParquetArt00.png",
+  rug: "FtrIcon/RugRoundLaceM00.png",
+  clothing: "FtrIcon/TopsTexTopYshirtsHNookgreen0.png",
+  fossils: "FtrIcon/FtrFossilAmmonoidea.png",
+  creatures: "BookFishIcon/FishKumanomi.png",
+  fish: "BookFishIcon/FishKumanomi.png",
+  insects: "BookInsectIcon/InsectMorufuocho.png",
+  sea: "BookDiveFishIcon/DiveFishHotate.png",
+  plants: "GardeningIcon/PltSuzuran2.png",
 };
 
 function updateFilterCount() {
@@ -3550,9 +3401,10 @@ function setPack(newPack, imported = false) {
   if (!groups.has(filters.category)) filters.category = "";
   const listCategories = [["", "全部", pack.items.length], ...Object.entries(FILTER_CATEGORIES)
     .filter(([key]) => groups.has(key)).map(([key, label]) => [key, label, groups.get(key)])];
-  $("categories").innerHTML = listCategories.map(([key, label, count]) =>
-    `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}"><span class="chip-icon" aria-hidden="true">${CATEGORY_ICON[key] || "🍃"}</span><span>${label}</span><small>${formatNumber.format(count)}</small></button>`
-  ).join("");
+  $("categories").innerHTML = listCategories.map(([key, label, count]) => {
+    const icon = CATEGORY_ICON[key];
+    return `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${icon ? `<img class="chip-icon-img" src="${imageHost}${icon}" alt="" aria-hidden="true" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : ""}<span>${label}</span><small>${formatNumber.format(count)}</small></button>`;
+  }).join("");
   for (const select of phoneSelects) {
     const key = select.dataset.phoneFilter;
     if (key === "category") {
@@ -3635,7 +3487,6 @@ function resetFilters() {
   syncPhoneFilters();
   page = 1;
   renderResults(true);
-  releaseBubbles(phone.matches ? $("phone-reset") : $("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -3711,8 +3562,8 @@ function eventHTML(event) {
     `<small>${status ? `<span class="event-status">${status}</span> ` : ""}${event.year ? esc(event.year) + " · " : ""}${esc(range)}</small>` : ""}</div>`;
 }
 
-function detailRow(glyph, label, content, tone = "") {
-  return content ? `<div class="detail-row ${tone}"><dt><span class="row-icon" aria-hidden="true">${glyph}</span>${label}</dt><dd>${content}</dd></div>` : "";
+function detailRow(label, content, tone = "") {
+  return content ? `<div class="detail-row ${tone}"><dt>${label}</dt><dd>${content}</dd></div>` : "";
 }
 
 function captureSchedule(months) {
@@ -3827,23 +3678,23 @@ function renderDetail() {
     </div>` : ""}
     ${fossilPreviewHTML(item, original)}
     <dl class="detail-fields">
-      ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "), "buy-row")}
-      ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
-      ${detailRow("分", "快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "", "hha-row")}
-      ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")), "hha-row")}
-      ${detailRow("色", "颜色", variant.colors.length ? displayColors : "")}
-      ${detailRow("源", "来源", item.offers.map(offer => esc(offer.label)).join("、"))}
+      ${detailRow("购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "), "buy-row")}
+      ${detailRow("收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
+      ${detailRow("快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "", "hha-row")}
+      ${detailRow("快乐家协会主题", esc(item.themes.join("、")), "hha-row")}
+      ${detailRow("颜色", variant.colors.length ? displayColors : "")}
+      ${detailRow("来源", item.offers.map(offer => esc(offer.label)).join("、"))}
       ${capture ? [
-        detailRow("地", "捕捉地点", esc(capture.location), "capture-row"),
-        detailRow("影", "鱼影", esc(capture.shadow), "capture-row"),
-        detailRow("天", "天气", esc(capture.weather), "capture-row"),
-        detailRow("北", "北半球出没", captureSchedule(capture.north), "capture-row"),
-        detailRow("南", "南半球出没", captureSchedule(capture.south), "capture-row"),
+        detailRow("捕捉地点", esc(capture.location), "capture-row"),
+        detailRow("鱼影", esc(capture.shadow), "capture-row"),
+        detailRow("天气", esc(capture.weather), "capture-row"),
+        detailRow("北半球出没", captureSchedule(capture.north), "capture-row"),
+        detailRow("南半球出没", captureSchedule(capture.south), "capture-row"),
       ].join("") : ""}
-      ${detailRow("期", "活动", events.map(eventHTML).join(""), "event-row")}
-      ${detailRow("制", "DIY 材料", materials, "diy-row")}
-      ${detailRow("改", "改色", esc(customize.join("、")), "diy-row")}
-      ${detailRow("系", item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
+      ${detailRow("活动", events.map(eventHTML).join(""), "event-row")}
+      ${detailRow("DIY 材料", materials, "diy-row")}
+      ${detailRow("改色", esc(customize.join("、")), "diy-row")}
+      ${detailRow(item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
     </dl>
     ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
   markDetailState(item, variant);
@@ -3955,7 +3806,6 @@ function toggleOwned() {
   const variant = item.variants.find(candidate => candidate.id === detailState.variant);
   const { marked, saved } = toggleOwnership(item, variant);
   markDetailState(item, variant);
-  if (marked) releaseBubbles($("detail-owned"));
   popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
   renderResults();
@@ -3971,7 +3821,6 @@ function toggleCardOwned(item, variant, button) {
   } else {
     button.setAttribute("aria-pressed", String(marked));
     button.closest(".card").querySelector(".card-owned").hidden = !marked;
-    if (marked) releaseBubbles(button);
   }
 }
 
@@ -4062,7 +3911,6 @@ for (const select of phoneSelects) {
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
-  releaseBubbles(button);
   applyFilter("category", button.dataset.category);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
@@ -4075,7 +3923,6 @@ $("colors").addEventListener("click", event => {
   if (filters.colors.has(color)) filters.colors.delete(color);
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
-  if (filters.colors.has(color)) releaseBubbles(button);
   syncPhoneFilters();
   page = 1;
   renderResults(true);
@@ -4102,7 +3949,6 @@ $("pagination").addEventListener("click", event => {
   $("results").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
-  releaseBubbles($("owned-open"));
   applyFilter("ownership", filters.ownership === "owned" ? "" : "owned");
 });
 $("close-detail").addEventListener("click", closeDetail);
@@ -4143,7 +3989,7 @@ document.addEventListener("load", event => {
   if (event.target.matches?.(".item-image")) event.target.dataset.loaded = "";
 }, true);
 document.addEventListener("error", event => {
-  if (event.target.matches?.(".item-image")) event.target.hidden = true;
+  if (event.target.matches?.(".item-image, .chip-icon-img")) event.target.hidden = true;
   if (event.target.matches?.(".fossil-assembly-image")) {
     event.target.hidden = true;
     event.target.parentElement.querySelector(".fossil-image-fallback").hidden = false;

@@ -8,9 +8,21 @@ const phone = matchMedia("(max-width: 760px)");
 const phoneSelects = [...document.querySelectorAll("[data-phone-filter]")];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 const CATEGORY_ICON = {
-  "": "🍃", furniture: "🛋️", small: "🪴", wall: "🖼️", ceiling: "💡",
-  wallpaper: "🎨", flooring: "🪵", rug: "🧶", clothing: "👕",
-  fossils: "🦴", creatures: "🐾", fish: "🐟", insects: "🦋", sea: "🐚", plants: "🌷",
+  "": "FtrIcon/RugOtherLeafM00.png",
+  furniture: "FtrIcon/FtrWoodenBedW_Remake_0_0.png",
+  small: "FtrIcon/FtrCoffeecup_Remake_0_0.png",
+  wall: "FtrIcon/FtrCuteClockW_Remake_0_0.png",
+  ceiling: "FtrIcon/FtrChandelierRetroCeilingL_Remake_0_0.png",
+  wallpaper: "FtrIcon/RoomTexWallFlower03.png",
+  flooring: "FtrIcon/RoomTexFloorParquetArt00.png",
+  rug: "FtrIcon/RugRoundLaceM00.png",
+  clothing: "FtrIcon/TopsTexTopYshirtsHNookgreen0.png",
+  fossils: "FtrIcon/FtrFossilAmmonoidea.png",
+  creatures: "BookFishIcon/FishKumanomi.png",
+  fish: "BookFishIcon/FishKumanomi.png",
+  insects: "BookInsectIcon/InsectMorufuocho.png",
+  sea: "BookDiveFishIcon/DiveFishHotate.png",
+  plants: "GardeningIcon/PltSuzuran2.png",
 };
 
 function updateFilterCount() {
@@ -166,9 +178,10 @@ function setPack(newPack, imported = false) {
   if (!groups.has(filters.category)) filters.category = "";
   const listCategories = [["", "全部", pack.items.length], ...Object.entries(FILTER_CATEGORIES)
     .filter(([key]) => groups.has(key)).map(([key, label]) => [key, label, groups.get(key)])];
-  $("categories").innerHTML = listCategories.map(([key, label, count]) =>
-    `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}"><span class="chip-icon" aria-hidden="true">${CATEGORY_ICON[key] || "🍃"}</span><span>${label}</span><small>${formatNumber.format(count)}</small></button>`
-  ).join("");
+  $("categories").innerHTML = listCategories.map(([key, label, count]) => {
+    const icon = CATEGORY_ICON[key];
+    return `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${icon ? `<img class="chip-icon-img" src="${imageHost}${icon}" alt="" aria-hidden="true" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : ""}<span>${label}</span><small>${formatNumber.format(count)}</small></button>`;
+  }).join("");
   for (const select of phoneSelects) {
     const key = select.dataset.phoneFilter;
     if (key === "category") {
@@ -251,7 +264,6 @@ function resetFilters() {
   syncPhoneFilters();
   page = 1;
   renderResults(true);
-  releaseBubbles(phone.matches ? $("phone-reset") : $("reset"));
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
@@ -327,8 +339,8 @@ function eventHTML(event) {
     `<small>${status ? `<span class="event-status">${status}</span> ` : ""}${event.year ? esc(event.year) + " · " : ""}${esc(range)}</small>` : ""}</div>`;
 }
 
-function detailRow(glyph, label, content, tone = "") {
-  return content ? `<div class="detail-row ${tone}"><dt><span class="row-icon" aria-hidden="true">${glyph}</span>${label}</dt><dd>${content}</dd></div>` : "";
+function detailRow(label, content, tone = "") {
+  return content ? `<div class="detail-row ${tone}"><dt>${label}</dt><dd>${content}</dd></div>` : "";
 }
 
 function captureSchedule(months) {
@@ -443,23 +455,23 @@ function renderDetail() {
     </div>` : ""}
     ${fossilPreviewHTML(item, original)}
     <dl class="detail-fields">
-      ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "), "buy-row")}
-      ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
-      ${detailRow("分", "快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "", "hha-row")}
-      ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")), "hha-row")}
-      ${detailRow("色", "颜色", variant.colors.length ? displayColors : "")}
-      ${detailRow("源", "来源", item.offers.map(offer => esc(offer.label)).join("、"))}
+      ${detailRow("购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "), "buy-row")}
+      ${detailRow("收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
+      ${detailRow("快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "", "hha-row")}
+      ${detailRow("快乐家协会主题", esc(item.themes.join("、")), "hha-row")}
+      ${detailRow("颜色", variant.colors.length ? displayColors : "")}
+      ${detailRow("来源", item.offers.map(offer => esc(offer.label)).join("、"))}
       ${capture ? [
-        detailRow("地", "捕捉地点", esc(capture.location), "capture-row"),
-        detailRow("影", "鱼影", esc(capture.shadow), "capture-row"),
-        detailRow("天", "天气", esc(capture.weather), "capture-row"),
-        detailRow("北", "北半球出没", captureSchedule(capture.north), "capture-row"),
-        detailRow("南", "南半球出没", captureSchedule(capture.south), "capture-row"),
+        detailRow("捕捉地点", esc(capture.location), "capture-row"),
+        detailRow("鱼影", esc(capture.shadow), "capture-row"),
+        detailRow("天气", esc(capture.weather), "capture-row"),
+        detailRow("北半球出没", captureSchedule(capture.north), "capture-row"),
+        detailRow("南半球出没", captureSchedule(capture.south), "capture-row"),
       ].join("") : ""}
-      ${detailRow("期", "活动", events.map(eventHTML).join(""), "event-row")}
-      ${detailRow("制", "DIY 材料", materials, "diy-row")}
-      ${detailRow("改", "改色", esc(customize.join("、")), "diy-row")}
-      ${detailRow("系", item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
+      ${detailRow("活动", events.map(eventHTML).join(""), "event-row")}
+      ${detailRow("DIY 材料", materials, "diy-row")}
+      ${detailRow("改色", esc(customize.join("、")), "diy-row")}
+      ${detailRow(item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
     </dl>
     ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
   markDetailState(item, variant);
@@ -571,7 +583,6 @@ function toggleOwned() {
   const variant = item.variants.find(candidate => candidate.id === detailState.variant);
   const { marked, saved } = toggleOwnership(item, variant);
   markDetailState(item, variant);
-  if (marked) releaseBubbles($("detail-owned"));
   popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
   renderResults();
@@ -587,7 +598,6 @@ function toggleCardOwned(item, variant, button) {
   } else {
     button.setAttribute("aria-pressed", String(marked));
     button.closest(".card").querySelector(".card-owned").hidden = !marked;
-    if (marked) releaseBubbles(button);
   }
 }
 
@@ -678,7 +688,6 @@ for (const select of phoneSelects) {
 $("categories").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
-  releaseBubbles(button);
   applyFilter("category", button.dataset.category);
 });
 $("colors").innerHTML = Object.entries(COLOR).map(([key, [label, tint]]) =>
@@ -691,7 +700,6 @@ $("colors").addEventListener("click", event => {
   if (filters.colors.has(color)) filters.colors.delete(color);
   else filters.colors.add(color);
   button.setAttribute("aria-pressed", String(filters.colors.has(color)));
-  if (filters.colors.has(color)) releaseBubbles(button);
   syncPhoneFilters();
   page = 1;
   renderResults(true);
@@ -718,7 +726,6 @@ $("pagination").addEventListener("click", event => {
   $("results").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 $("owned-open").addEventListener("click", () => {
-  releaseBubbles($("owned-open"));
   applyFilter("ownership", filters.ownership === "owned" ? "" : "owned");
 });
 $("close-detail").addEventListener("click", closeDetail);
@@ -759,7 +766,7 @@ document.addEventListener("load", event => {
   if (event.target.matches?.(".item-image")) event.target.dataset.loaded = "";
 }, true);
 document.addEventListener("error", event => {
-  if (event.target.matches?.(".item-image")) event.target.hidden = true;
+  if (event.target.matches?.(".item-image, .chip-icon-img")) event.target.hidden = true;
   if (event.target.matches?.(".fossil-assembly-image")) {
     event.target.hidden = true;
     event.target.parentElement.querySelector(".fossil-image-fallback").hidden = false;

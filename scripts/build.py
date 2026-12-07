@@ -5,7 +5,7 @@ import json
 import re
 from datetime import date
 
-from fetch import ROOT, CACHE, LOCALE_TABS, cache_path, read_rows
+from fetch import ROOT, CACHE, FOSSIL_LOCALE_TABS, LOCALE_TABS, cache_path, read_rows
 
 GAME_VERSION = "3.0.3"
 TABLES = {
@@ -27,6 +27,7 @@ TABLES = {
     "Bags": ("clothing", "包袋"),
     "Umbrellas": ("clothing", "雨伞"),
     "Clothing Other": ("clothing", "潜水服"),
+    "Fossils": ("fossils", ""),
     "Insects": ("creatures", "昆虫"),
     "Fish": ("creatures", "鱼类"),
     "Sea Creatures": ("creatures", "海洋生物"),
@@ -75,6 +76,27 @@ PLANT_SOURCES = {
     "Picking pumpkins": "采摘南瓜", "Beach": "海滩拾取",
 }
 CAPTURE_LABEL = {"Insects": "捕虫", "Fish": "钓鱼", "Sea Creatures": "潜水捕捉"}
+CAPTURE_LOCATION = {
+    "Sea": "海里", "River": "河流", "Pond": "池塘", "Pier": "码头",
+    "River (clifftop)": "悬崖上的河流", "River (mouth)": "河口", "Sea (rainy days)": "海里（下雨时）",
+    "On the ground": "地面上", "Flying near flowers": "花朵附近飞行", "On trees (any kind)": "树干上（不限树种）",
+    "On palm trees": "棕榈树上", "On hardwood/cedar trees": "阔叶树或针叶树上",
+    "Flying near water": "水边飞行", "Flying": "空中飞行", "On tree stumps": "树桩上", "On flowers": "花朵上",
+    "On rivers/ponds": "河流或池塘水面", "Shaking trees (hardwood or cedar only)": "摇晃阔叶树或针叶树",
+    "From hitting rocks": "敲击岩石", "On rotten turnips or candy": "腐烂的大头菜或糖果上",
+    "Pushing snowballs": "雪球旁（会推雪球）", "On villagers": "岛民身上", "Disguised on shoreline": "伪装在海岸边",
+    "Flying near trash (boots, tires, cans, used fountain fireworks) or rotten turnips": "垃圾（靴子、轮胎、空罐、用过的喷泉烟火）或腐烂的大头菜附近飞行",
+    "Underground (dig where noise is loudest)": "地下（在叫声最大的地方挖掘）",
+    "Flying near light sources": "光源附近飞行", "On white flowers": "白色花朵上",
+    "On blue/purple/black flowers": "蓝色、紫色或黑色花朵上", "On rocks/bushes": "岩石或灌木上",
+    "Disguised under trees": "伪装在树下", "Shaking trees": "摇晃树木", "On beach rocks": "海滩岩石上",
+}
+CAPTURE_WEATHER = {"Any weather": "不限天气", "Any except rain": "下雨时不出现", "Rain only": "仅在下雨时出现"}
+FISH_SHADOW = {
+    "X-Small": "特小", "Small": "小", "Medium": "中", "Large": "大", "X-Large": "特大",
+    "XX-Large": "超大", "X-Large w/Fin": "特大（带背鳍）", "Long": "细长",
+}
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 MATERIAL_ALIASES = {"wood": "木材", "hardwood": "硬木材", "softwood": "软木材",
                     "iron nugget": "铁矿石", "stone": "石头", "clay": "黏土"}
 
@@ -97,11 +119,11 @@ def key(name):
     return clean(name).casefold().replace("’", "'").replace("\u2060", "")
 
 
-def locales_index():
+def locales_index(tabs):
     by_number = defaultdict(list)
     by_name = defaultdict(list)
     details = {}
-    for tab in LOCALE_TABS:
+    for tab in tabs:
         for entry in rows("locale", tab):
             names = (clean(entry["CNzh"]), clean(entry["JPja"]))
             if not any(names):
@@ -133,7 +155,10 @@ def pick_locale(row, ids, names):
 
 def acquisition(row, category, tab):
     if tab in CAPTURE_LABEL:
-        return [offer("capture", CAPTURE_LABEL[tab], "capture", "", 0, clean(row.get("Where/How")))]
+        location = clean(row.get("Where/How"))
+        return [offer("capture", CAPTURE_LABEL[tab], "capture", "", 0, CAPTURE_LOCATION.get(location, location))]
+    if tab == "Fossils":
+        return [offer("Assessing fossils", "化石鉴定", "nature", "", 0, "挖出化石后，交给博物馆的傅达鉴定。")]
     raw = [part.strip() for part in clean(row.get("Source")).split(";") if part.strip()]
     currency = EXCHANGE.get(row.get("Exchange Currency"), "")
     exchange = as_int(row.get("Exchange Price"))
@@ -280,6 +305,35 @@ def localized_name(en, names):
     return candidates[0] if len(candidates) == 1 else en
 
 
+def capture_hours(value):
+    value = clean(value)
+    if not value or value == "All day":
+        return "全天" if value else ""
+    ranges = []
+    for interval in value.split(";"):
+        times = re.fullmatch(r"\s*(\d{1,2}) (AM|PM)\s*–\s*(\d{1,2}) (AM|PM)\s*", interval)
+        if not times:
+            raise ValueError(f"Unrecognized capture time: {value}")
+        start, start_period, end, end_period = times.groups()
+        start_hour = int(start) % 12 + (12 if start_period == "PM" else 0)
+        end_hour = int(end) % 12 + (12 if end_period == "PM" else 0)
+        next_day = "次日 " if end_hour < start_hour else ""
+        ranges.append(f"{start_hour:02}:00–{next_day}{end_hour:02}:00")
+    return "、".join(ranges)
+
+
+def capture_details(row, location):
+    weather = clean(row.get("Weather"))
+    shadow = clean(row.get("Shadow"))
+    return {
+        "location": location,
+        "weather": CAPTURE_WEATHER.get(weather, weather),
+        "shadow": FISH_SHADOW.get(shadow, shadow),
+        "north": [capture_hours(row[f"NH {month}"]) for month in MONTHS],
+        "south": [capture_hours(row[f"SH {month}"]) for month in MONTHS],
+    }
+
+
 def make_item(tab, id_, variants, localization, recipes, images, events):
     row = variants[0]
     category, subtype = TABLES[tab]
@@ -310,6 +364,9 @@ def make_item(tab, id_, variants, localization, recipes, images, events):
         notes = "选择播种时，清单不会自动计入种子或果实。"
     offers = acquisition(row, category, tab)
     version = clean(row.get("Version Added")) or "1.0.0"
+    series = clean(row.get("HHA Series"))
+    if tab == "Fossils" and key(row["Fossil Group"]) != key(en):
+        series = localized_name(row["Fossil Group"], names)
     item_events = []
     for label in clean(row.get("Season/Event")).split(";"):
         name = clean(label)
@@ -323,7 +380,7 @@ def make_item(tab, id_, variants, localization, recipes, images, events):
         "ja": ja,
         "subtype": subtype,
         "version": version,
-        "series": clean(row.get("HHA Series")),
+        "series": series,
         "size": size,
         "themes": list(dict.fromkeys(localized_name(theme, names) for field in ("HHA Concept 1", "HHA Concept 2")
                                      if (theme := clean(row.get(field))))),
@@ -336,11 +393,13 @@ def make_item(tab, id_, variants, localization, recipes, images, events):
         "catalogStatus": clean(row.get("Catalog")),
         "events": item_events,
         "notes": notes,
+        **({"capture": capture_details(row, offers[0]["notes"])} if tab in {"Fish", "Insects"} else {}),
     }
 
 
 def build_catalog():
-    localization = locales_index()
+    localization = locales_index(tab for tab in LOCALE_TABS if tab not in FOSSIL_LOCALE_TABS)
+    fossil_localization = locales_index(FOSSIL_LOCALE_TABS)
     images = image_index()
     events = event_index()
     recipes = {r["Crafted Item Internal ID"]: r for r in rows("main", "Recipes")}
@@ -354,7 +413,8 @@ def build_catalog():
             group = row.get("ClothGroup ID")
             id_ = f"wear-{group}" if category == "clothing" and group and group.isdecimal() else item_id
             groups[id_].append(row)
-        items.extend(make_item(tab, id_, variants, localization, recipes, images, events) for id_, variants in groups.items())
+        tab_locale = fossil_localization if tab == "Fossils" else localization
+        items.extend(make_item(tab, id_, variants, tab_locale, recipes, images, events) for id_, variants in groups.items())
     assert len({item["id"] for item in items}) == len(items), "Duplicate catalog IDs"
     return {"schema": 1, "gameVersion": GAME_VERSION, "items": items}
 

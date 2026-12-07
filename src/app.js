@@ -119,13 +119,14 @@ function setPack(newPack, imported = false) {
   pack = newPack;
   byId = new Map(pack.items.map(item => [item.id, item]));
   index = makeIndex(pack.items);
-  const groups = new Map(Object.keys(CATEGORY).map(category => [category, 0]));
+  const groups = new Map();
   const sizes = new Set();
   const channels = new Set();
   const versions = new Set();
   const themes = new Set();
   for (const item of pack.items) {
-    groups.set(item.category, groups.get(item.category) + 1);
+    const category = filterCategory(item);
+    groups.set(category, (groups.get(category) ?? 0) + 1);
     if (item.size) sizes.add(sizeText(item));
     versions.add(item.version);
     item.offers.forEach(offer => channels.add(offer.channel));
@@ -144,7 +145,9 @@ function setPack(newPack, imported = false) {
   fill("size", "全部尺寸", [...sizes].sort(versionOrder.compare).map(value => [value, value]));
   fill("channel", "全部渠道", Object.entries(CHANNEL).filter(([channel]) => channels.has(channel)));
   fill("theme", "全部主题", [...themes].sort(zhOrder.compare).map(theme => [theme, theme]));
-  const listCategories = [["", "全部", pack.items.length], ...Object.entries(CATEGORY).map(([key, label]) => [key, label, groups.get(key)])];
+  if (!groups.has(filters.category)) filters.category = "";
+  const listCategories = [["", "全部", pack.items.length], ...Object.entries(FILTER_CATEGORIES)
+    .filter(([key]) => groups.has(key)).map(([key, label]) => [key, label, groups.get(key)])];
   $("categories").innerHTML = listCategories.map(([key, label, count]) =>
     `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${label}<small>${formatNumber.format(count)}</small></button>`
   ).join("");
@@ -309,6 +312,23 @@ function detailRow(glyph, label, content, tone = "") {
   return content ? `<div class="detail-row ${tone}"><dt><span class="row-icon" aria-hidden="true">${glyph}</span>${label}</dt><dd>${content}</dd></div>` : "";
 }
 
+function captureSchedule(months) {
+  const rangesByTime = new Map();
+  for (let start = 0; start < months.length;) {
+    const hours = months[start];
+    let end = start + 1;
+    while (end < months.length && months[end] === hours) end += 1;
+    if (hours) {
+      const range = end - start === 12 ? "全年" : end === start + 1 ? `${end}月` : `${start + 1}–${end}月`;
+      if (!rangesByTime.has(hours)) rangesByTime.set(hours, []);
+      rangesByTime.get(hours).push(range);
+    }
+    start = end;
+  }
+  return Array.from(rangesByTime, ([hours, ranges]) =>
+    `<div class="event-value"><strong>${ranges.join("、")}</strong><small>${esc(hours)}</small></div>`).join("");
+}
+
 function renderDetail() {
   const item = byId.get(detailState.id);
   if (!item) { closeDetail(); return; }
@@ -328,7 +348,9 @@ function renderDetail() {
   if (variant.cyrus > 0) customize.push(`巴猎岛 · ${formatNumber.format(variant.cyrus)} 铃钱`);
   const displayColors = swatches(variant.colors, true);
   const points = item.hhaPoints ?? original?.hhaPoints;
-  const notes = [...new Set(item.offers.map(offer => offer.notes).filter(Boolean))];
+  const capture = item.capture ?? original?.capture;
+  const notes = [...new Set(item.offers.filter(offer => !item.capture || offer.channel !== "capture")
+    .map(offer => offer.notes).filter(Boolean))];
   const events = item.events ?? original?.events ?? [];
   const styles = item.variants.length;
   $("detail-content").innerHTML = `
@@ -363,10 +385,17 @@ function renderDetail() {
       ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")))}
       ${detailRow("色", "颜色", variant.colors.length ? displayColors : "")}
       ${detailRow("源", "来源", item.offers.map(offer => esc(offer.label)).join("、"))}
+      ${capture ? [
+        detailRow("地", "捕捉地点", esc(capture.location)),
+        detailRow("影", "鱼影", esc(capture.shadow)),
+        detailRow("天", "天气", esc(capture.weather)),
+        detailRow("北", "北半球出没", captureSchedule(capture.north)),
+        detailRow("南", "南半球出没", captureSchedule(capture.south)),
+      ].join("") : ""}
       ${detailRow("期", "活动", events.map(eventHTML).join(""))}
       ${detailRow("制", "DIY 材料", materials)}
       ${detailRow("改", "改色", esc(customize.join("、")))}
-      ${detailRow("系", "系列", esc(item.series))}
+      ${detailRow("系", item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
     </dl>
     ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
   markDetailState(item, variant);

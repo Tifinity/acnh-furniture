@@ -18,15 +18,16 @@ MAIN_TABS = (
     "Housewares", "Miscellaneous", "Wall-mounted", "Ceiling Decor", "Artwork", "Recipes",
     "Wallpaper", "Floors", "Rugs", "Tops", "Bottoms", "Dress-Up", "Headwear", "Accessories",
     "Socks", "Shoes", "Bags", "Umbrellas", "Fish", "Insects", "Sea Creatures", "Plants",
-    "Clothing Other", "Seasons and Events",
+    "Clothing Other", "Seasons and Events", "Fossils",
 )
+FOSSIL_LOCALE_TABS = ("Fossils", "Fossil Groups")
 LOCALE_TABS = (
     "Furniture", "Art", "Bug Models", "Fish Models", "Door Deco", "Event Items", "Etc",
     "Gyroids", "Dishes", "Wallpaper", "Floors", "Rugs", "Tops", "Bottoms", "Dress-Up",
     "Caps", "Helmets", "Accessories", "Socks", "Shoes", "Wetsuits", "Bags", "Handbags",
     "Umbrellas", "Fish", "Bugs", "Sea Creatures", "Plants", "Crafting Items", "Shells",
     "HHA Themes", "HHA Situations", "Item Variant Names", "Item Pattern Names", "Event Names",
-)
+) + FOSSIL_LOCALE_TABS
 
 
 def download(suffix):

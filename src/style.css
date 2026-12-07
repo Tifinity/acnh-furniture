@@ -238,6 +238,12 @@ dialog::backdrop { background: #132d26a0; }
 #wishlist-status { margin-block: .7rem; font-size: .88rem; }
 #wishlist-status:empty { margin-block: 0; }
 .group-tabs, .group-form { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.group-tab { position: relative; max-width: 100%; }
+.group-tab .chip { max-width: 100%; padding-inline-end: 1.75rem; touch-action: manipulation; }
+.group-tab .chip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remove-group { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 8px; background: #fff0ee; color: #a32923; font-size: 1.05rem; font-weight: 750; line-height: 1; }
+.remove-group:hover { background: #fbd4cf; }
+.group-rename input { width: 12rem; max-width: 100%; }
 .group-form { margin-block: .65rem .9rem; }
 #group-name { flex: 1; }
 #list-lines { display: grid; gap: .5rem; }

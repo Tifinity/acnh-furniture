@@ -110,16 +110,17 @@
           <label class="purchase-full">获取渠道<select id="offer-choice"></select></label>
           <label class="purchase-full" id="purchase-custom">改色费用<select id="custom-choice"></select></label>
         </div>
-        <button class="button primary" type="submit">确认加入清单</button>
+        <button id="confirm-purchase" class="button primary" type="submit">确认加入清单</button>
       </form>
-      <p id="wishlist-status" class="muted" role="status" tabindex="-1"></p>
       <div id="groups" class="group-tabs" aria-label="采购分区"></div>
       <form id="add-group" class="group-form"><label class="sr-only" for="group-name">分区名称</label><input id="group-name" placeholder="新分区名称" maxlength="48" required><button class="button outline" type="submit">添加分区</button></form>
+      <p id="wishlist-status" class="muted" role="status" tabindex="-1"></p>
       <div id="list-lines"></div>
       <section id="budget" class="budget" aria-label="采购预算"></section>
       <div class="button-row">
-        <button id="export-list" class="button outline" type="button">导出清单备份</button>
-        <label class="button outline file-button">恢复清单备份<input id="import-list" type="file" accept=".json,application/json"></label>
+        <button id="export-list" class="button outline" type="button" title="下载导出的清单备份" aria-label="导入（下载清单备份）">导入</button>
+        <label class="button outline file-button" title="从文件导入清单备份">导入<input id="import-list" type="file" accept=".json,application/json" aria-label="导入清单备份文件"></label>
+        <button id="copy-group" class="button outline" type="button" title="复制当前分区">复制</button>
       </div>
     </div>
   </dialog>

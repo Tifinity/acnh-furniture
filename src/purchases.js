@@ -1,4 +1,6 @@
 const WISHLIST_STORAGE_KEY = "acnh-furniture:wishlist:v1";
+const MAX_WISHLIST_GROUPS = 100;
+const MAX_WISHLIST_TEXT_LENGTH = 300;
 
 function originalList() {
   return { schema: 1, active: "village", groups: [
@@ -9,8 +11,8 @@ function originalList() {
 }
 
 function validateWishlist(value) {
-  const validString = text => typeof text === "string" && text.length > 0 && text.length <= 300;
-  if (!value || value.schema !== 1 || !Array.isArray(value.groups) || !value.groups.length || value.groups.length > 100) {
+  const validString = text => typeof text === "string" && text.length > 0 && text.length <= MAX_WISHLIST_TEXT_LENGTH;
+  if (!value || value.schema !== 1 || !Array.isArray(value.groups) || value.groups.length > MAX_WISHLIST_GROUPS) {
     throw new Error("清单备份格式错误。");
   }
   const groupIds = new Set();
@@ -26,7 +28,7 @@ function validateWishlist(value) {
       lineIds.add(line.id);
     }
   }
-  if (!groupIds.has(value.active)) value.active = value.groups[0].id;
+  if (!groupIds.has(value.active)) value.active = value.groups[0]?.id ?? null;
   return value;
 }
 
@@ -129,9 +131,26 @@ function purchaseItemCard(name, item, variant, details, priceNote = "") {
 function renderWishlist() {
   const group = currentGroup();
   $("groups").innerHTML = wishlist.groups.map(entry =>
-    `<button type="button" class="chip" data-group="${esc(entry.id)}" aria-pressed="${group.id === entry.id}">${esc(entry.name)}</button>`
+    `<div class="group-tab">
+      <button type="button" class="chip" data-group="${esc(entry.id)}" aria-pressed="${group === entry}"
+        title="${esc(entry.name)} · 双击改名" aria-keyshortcuts="F2"><span>${esc(entry.name)}</span></button>
+      <button type="button" class="remove-group" data-remove-group="${esc(entry.id)}" aria-label="删除分区「${esc(entry.name)}」">×</button>
+    </div>`
   ).join("");
-  $("group-choice").innerHTML = wishlist.groups.map(entry => option(entry.id, entry.name, entry.id === group.id)).join("");
+  $("group-choice").innerHTML = wishlist.groups.map(entry => option(entry.id, entry.name, entry === group)).join("") ||
+    option("", "请先添加分区", true);
+  $("group-choice").disabled = !group;
+  $("confirm-purchase").disabled = !group;
+  $("copy-group").disabled = !group || wishlist.groups.length >= MAX_WISHLIST_GROUPS;
+  renderWishlistContents(group);
+}
+
+function renderWishlistContents(group) {
+  $("budget").hidden = !group;
+  if (!group) {
+    $("list-lines").innerHTML = '<div class="empty"><strong>还没有采购分区</strong><p class="muted">添加分区后即可加入物品。</p></div>';
+    return;
+  }
   $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
     const item = byId.get(line.itemId);
     const variant = item?.variants.find(choice => choice.id === line.variantId);
@@ -202,12 +221,107 @@ function openWishlist(item, variant, trigger) {
 }
 
 function selectWishlistGroup(id) {
-  if (!wishlist.groups.some(group => group.id === id)) return;
+  const group = wishlist.groups.find(entry => entry.id === id);
+  if (!group || id === wishlist.active) return;
   wishlist.active = id;
   saveWishlist();
-  renderWishlist();
+  $("group-choice").value = id;
+  for (const button of $("groups").querySelectorAll("[data-group]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.group === id));
+  }
+  renderWishlistContents(group);
   releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
   popBubbleSurface($("list-lines"));
+}
+
+function renameWishlistGroup(button) {
+  const group = wishlist.groups.find(entry => entry.id === button.dataset.group);
+  if (!group || button.hidden) return;
+  const form = document.createElement("form");
+  form.className = "group-rename";
+  const field = document.createElement("input");
+  field.setAttribute("aria-label", "修改分区名称");
+  field.enterKeyHint = "done";
+  field.maxLength = MAX_WISHLIST_TEXT_LENGTH;
+  field.required = true;
+  field.value = group.name;
+  form.append(field);
+
+  const removeButton = button.nextElementSibling;
+  const cancel = () => {
+    field.removeEventListener("blur", cancel);
+    button.hidden = false;
+    removeButton.hidden = false;
+    form.remove();
+  };
+  field.addEventListener("input", () => field.setCustomValidity(""));
+  field.addEventListener("blur", cancel);
+  field.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    if (event.isComposing) return;
+    event.preventDefault();
+    cancel();
+    button.focus({ preventScroll: true });
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = field.value.trim();
+    if (!name || (name !== group.name && wishlist.groups.some(entry => entry.name === name))) {
+      field.setCustomValidity(name ? "分区名称已存在。" : "请输入分区名称。");
+      field.reportValidity();
+      return;
+    }
+    cancel();
+    if (name === group.name) {
+      button.focus({ preventScroll: true });
+      return;
+    }
+    group.name = name;
+    saveWishlist(`已改名为「${name}」。`);
+    renderWishlist();
+    $("groups").querySelector(`[data-group="${CSS.escape(group.id)}"]`).focus({ preventScroll: true });
+  });
+
+  button.hidden = true;
+  removeButton.hidden = true;
+  button.parentElement.append(form);
+  field.focus({ preventScroll: true });
+  field.select();
+}
+
+function deleteWishlistGroup(id) {
+  const index = wishlist.groups.findIndex(group => group.id === id);
+  if (index < 0) return;
+  const group = wishlist.groups[index];
+  if (!confirm(`删除分区「${group.name}」及其中的所有物品？`)) return;
+  wishlist.groups.splice(index, 1);
+  if (wishlist.active === id) {
+    wishlist.active = (wishlist.groups[index] || wishlist.groups[index - 1])?.id ?? null;
+  }
+  saveWishlist(`已删除分区「${group.name}」。`);
+  renderWishlist();
+  const focusTarget = $("groups").querySelector('[aria-pressed="true"]') || $("group-name");
+  focusTarget.focus({ preventScroll: true });
+}
+
+function copyWishlistGroup() {
+  const group = currentGroup();
+  if (!group || wishlist.groups.length >= MAX_WISHLIST_GROUPS) return;
+  const names = new Set(wishlist.groups.map(entry => entry.name));
+  let name;
+  for (let index = 1; ; index += 1) {
+    const suffix = index === 1 ? "（副本）" : `（副本 ${index}）`;
+    const prefix = group.name.slice(0, MAX_WISHLIST_TEXT_LENGTH - suffix.length).replace(/[\uD800-\uDBFF]$/, "");
+    name = prefix + suffix;
+    if (!names.has(name)) break;
+  }
+  const copy = { id: newId(), name, lines: group.lines.map(line => ({ ...line, id: newId() })) };
+  wishlist.groups.push(copy);
+  wishlist.active = copy.id;
+  saveWishlist(`已复制为「${copy.name}」。`);
+  renderWishlist();
+  $("groups").querySelector('[aria-pressed="true"]').focus();
 }
 
 function setupWishlist() {
@@ -222,10 +336,26 @@ function setupWishlist() {
     else if (trigger && detailState) $("detail-title").focus({ preventScroll: true });
   });
   $("groups").addEventListener("click", event => {
+    const removeButton = event.target.closest("[data-remove-group]");
+    if (removeButton) {
+      deleteWishlistGroup(removeButton.dataset.removeGroup);
+      return;
+    }
     const button = event.target.closest("[data-group]");
     if (button) {
       selectWishlistGroup(button.dataset.group);
-      $("groups").querySelector('[aria-pressed="true"]').focus();
+      button.focus({ preventScroll: true });
+    }
+  });
+  $("groups").addEventListener("dblclick", event => {
+    const button = event.target.closest("[data-group]");
+    if (button) renameWishlistGroup(button);
+  });
+  $("groups").addEventListener("keydown", event => {
+    const button = event.target.closest("[data-group]");
+    if (button && event.key === "F2") {
+      event.preventDefault();
+      renameWishlistGroup(button);
     }
   });
   $("group-choice").addEventListener("change", event => {
@@ -236,8 +366,8 @@ function setupWishlist() {
     const nameField = $("group-name");
     const name = nameField.value.trim();
     if (!name) return;
-    if (wishlist.groups.length >= 100 || wishlist.groups.some(group => group.name === name)) {
-      nameField.setCustomValidity("分区名称重复，或已达到 100 个分区。");
+    if (wishlist.groups.length >= MAX_WISHLIST_GROUPS || wishlist.groups.some(group => group.name === name)) {
+      nameField.setCustomValidity(`分区名称重复，或已达到 ${MAX_WISHLIST_GROUPS} 个分区。`);
       nameField.reportValidity();
       nameField.addEventListener("input", () => nameField.setCustomValidity(""), { once: true });
       return;
@@ -245,7 +375,11 @@ function setupWishlist() {
     const id = newId();
     wishlist.groups.push({ id, name, lines: [] });
     nameField.value = "";
-    selectWishlistGroup(id);
+    wishlist.active = id;
+    saveWishlist();
+    renderWishlist();
+    releaseBubbles($("groups").querySelector('[aria-pressed="true"]'));
+    popBubbleSurface($("list-lines"));
   });
   $("add-purchase").addEventListener("submit", event => {
     event.preventDefault();
@@ -309,6 +443,7 @@ function setupWishlist() {
     popBubbleSurface($("budget"));
     $("groups").querySelector('[aria-pressed="true"]').focus();
   });
+  $("copy-group").addEventListener("click", copyWishlistGroup);
   $("export-list").addEventListener("click", () =>
     downloadFile("动森采购清单备份.json", JSON.stringify(wishlist, null, 2), "application/json"));
   $("import-list").addEventListener("change", async event => {
@@ -318,12 +453,12 @@ function setupWishlist() {
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("备份文件超过 15 MB。");
       const incoming = validateWishlist(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
-      if (!confirm(`恢复备份中的 ${incoming.groups.length} 个分区，并替换当前采购清单？`)) return;
+      if (!confirm(`导入备份中的 ${incoming.groups.length} 个分区，并替换当前采购清单？`)) return;
       wishlist = incoming;
-      saveWishlist(`已恢复 ${incoming.groups.length} 个采购分区。`);
+      saveWishlist(`已导入 ${incoming.groups.length} 个采购分区。`);
       renderWishlist();
     } catch (error) {
-      $("wishlist-status").textContent = `无法恢复清单。 ${error.message}`;
+      $("wishlist-status").textContent = `无法导入清单。 ${error.message}`;
     }
   });
   window.addEventListener("storage", event => {

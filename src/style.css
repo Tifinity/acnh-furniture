@@ -188,6 +188,19 @@ dialog::backdrop { background: #132d26a0; }
 .style-option[aria-pressed="true"] { border-color: #407455; box-shadow: inset 0 0 0 1px #407455; }
 .style-option .item-image { width: 32px; height: 34px; }
 .owned-check { position: absolute; right: 1px; top: 1px; background: #347853; color: white; border-radius: 100%; font-size: .65rem; line-height: 1; width: 13px; height: 13px; display: grid; place-items: center; }
+.fossil-preview { margin: .45rem 0 .7rem; padding: .68rem; border: 1px solid var(--line); border-radius: 12px; background: #f2f6ed; }
+.fossil-preview-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; margin-bottom: .46rem; }
+.fossil-preview-heading h3 { margin: 0; font-size: .94rem; }
+.fossil-preview-heading span, .fossil-display figcaption { color: var(--muted); font-size: .76rem; }
+.fossil-display { margin: 0; }
+.fossil-assembly-image { display: block; width: 100%; max-height: 205px; border-radius: 8px; object-fit: contain; background: #242822; }
+.fossil-assembly-image[hidden] { display: none; }
+.fossil-display figcaption { margin-top: .25rem; text-align: right; }
+.fossil-image-fallback { padding: .65rem .2rem; font-size: .81rem; }
+.fossil-parts { display: flex; flex-wrap: wrap; gap: .32rem; list-style: none; margin: .55rem 0 0; padding: 0; }
+.fossil-parts :is(button, span) { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem .52rem; border: 1px solid var(--line); border-radius: 7px; background: white; font-size: .78rem; }
+.fossil-parts button:hover { border-color: var(--green); }
+.fossil-parts [aria-current="true"] { border-color: #b3ccb3; background: #e5efdf; font-weight: 700; }
 .detail-fields { margin: 0; }
 .detail-row { display: grid; grid-template-columns: minmax(0,auto) minmax(0,1fr); align-items: start; gap: .4rem .53rem; padding: .53rem .1rem; border-bottom: 1px dashed #dbe4d6; font-size: .86rem; }
 .detail-row:last-child { border-bottom: 0; }

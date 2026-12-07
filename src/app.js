@@ -329,6 +329,31 @@ function captureSchedule(months) {
     `<div class="event-value"><strong>${ranges.join("、")}</strong><small>${esc(hours)}</small></div>`).join("");
 }
 
+function fossilPreviewHTML(item, original) {
+  if (item.category !== "fossils" || !original?.series) return "";
+  const group = original.series;
+  const preview = fossilPreviewImage(group);
+  if (!preview) return "";
+  const parts = BUILTIN.items.filter(part => part.category === "fossils" && part.series === group);
+  return `<section class="fossil-preview" aria-labelledby="fossil-preview-title">
+    <div class="fossil-preview-heading">
+      <h3 id="fossil-preview-title">拼接预览</h3><span>${esc(group)} · ${parts.length} 个部件</span>
+    </div>
+    <figure class="fossil-display">
+      <img class="fossil-assembly-image" src="${preview.image}" alt="${esc(group)}完整化石在游戏中的展示外观" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <p class="fossil-image-fallback muted" hidden>暂时无法载入整套展示图。</p>
+      <figcaption>游戏内展示 · <a href="${preview.source}" target="_blank" rel="noopener">${preview.credit}</a></figcaption>
+    </figure>
+    <ul class="fossil-parts" aria-label="组成部件">${parts.map(part => {
+      const active = byId.get(part.id);
+      const name = esc(displayName(active ?? part));
+      if (part.id === item.id) return `<li><span aria-current="true">${name}</span></li>`;
+      if (!active) return `<li><span>${name}</span></li>`;
+      return `<li><button type="button" data-fossil-part="${esc(part.id)}">${name}</button></li>`;
+    }).join("")}</ul>
+  </section>`;
+}
+
 function renderDetail() {
   const item = byId.get(detailState.id);
   if (!item) { closeDetail(); return; }
@@ -378,6 +403,7 @@ function renderDetail() {
           ${swatches(candidate.colors)}${itemImage(item, candidate)}<span class="owned-check" aria-label="已拥有" hidden>✓</span>
         </button>`).join("")}</div>
     </div>` : ""}
+    ${fossilPreviewHTML(item, original)}
     <dl class="detail-fields">
       ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "))}
       ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
@@ -676,6 +702,12 @@ $("detail-content").addEventListener("click", event => {
     openWishlist(item, item.variants.find(variant => variant.id === detailState.variant), event.target.closest("#detail-purchase"));
     return;
   }
+  const fossilPart = event.target.closest("[data-fossil-part]");
+  if (fossilPart) {
+    const part = byId.get(fossilPart.dataset.fossilPart);
+    if (part) openItem(part.id, part.variants[0].id, detailTrigger);
+    return;
+  }
   const style = event.target.closest("[data-style]");
   if (!style) return;
   if (detailState.variant === style.dataset.style) return;
@@ -689,6 +721,10 @@ document.addEventListener("load", event => {
 }, true);
 document.addEventListener("error", event => {
   if (event.target.matches?.(".item-image")) event.target.hidden = true;
+  if (event.target.matches?.(".fossil-assembly-image")) {
+    event.target.hidden = true;
+    event.target.parentElement.querySelector(".fossil-image-fallback").hidden = false;
+  }
 }, true);
 $("export-owned").addEventListener("click", () => {
   downloadFile("动森拥有记录.json", JSON.stringify({ schema: 1, variants: [...owned].map(key => JSON.parse(key)) }), "application/json");

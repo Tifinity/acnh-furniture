@@ -197,6 +197,19 @@ dialog::backdrop { background: #132d26a0; }
 .style-option[aria-pressed="true"] { border-color: #407455; box-shadow: inset 0 0 0 1px #407455; }
 .style-option .item-image { width: 32px; height: 34px; }
 .owned-check { position: absolute; right: 1px; top: 1px; background: #347853; color: white; border-radius: 100%; font-size: .65rem; line-height: 1; width: 13px; height: 13px; display: grid; place-items: center; }
+.fossil-preview { margin: .45rem 0 .7rem; padding: .68rem; border: 1px solid var(--line); border-radius: 12px; background: #f2f6ed; }
+.fossil-preview-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; margin-bottom: .46rem; }
+.fossil-preview-heading h3 { margin: 0; font-size: .94rem; }
+.fossil-preview-heading span, .fossil-display figcaption { color: var(--muted); font-size: .76rem; }
+.fossil-display { margin: 0; }
+.fossil-assembly-image { display: block; width: 100%; max-height: 205px; border-radius: 8px; object-fit: contain; background: #242822; }
+.fossil-assembly-image[hidden] { display: none; }
+.fossil-display figcaption { margin-top: .25rem; text-align: right; }
+.fossil-image-fallback { padding: .65rem .2rem; font-size: .81rem; }
+.fossil-parts { display: flex; flex-wrap: wrap; gap: .32rem; list-style: none; margin: .55rem 0 0; padding: 0; }
+.fossil-parts :is(button, span) { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem .52rem; border: 1px solid var(--line); border-radius: 7px; background: white; font-size: .78rem; }
+.fossil-parts button:hover { border-color: var(--green); }
+.fossil-parts [aria-current="true"] { border-color: #b3ccb3; background: #e5efdf; font-weight: 700; }
 .detail-fields { margin: 0; }
 .detail-row { display: grid; grid-template-columns: minmax(0,auto) minmax(0,1fr); align-items: start; gap: .4rem .53rem; padding: .53rem .1rem; border-bottom: 1px dashed #dbe4d6; font-size: .86rem; }
 .detail-row:last-child { border-bottom: 0; }
@@ -1442,6 +1455,53 @@ function setupWishlist() {
   updateWishlistBadge();
 }
 
+const FOSSIL_MUSEUM_IMAGES = {
+  甲龙: "2/25/NH_Ankylosaurus_Museum.jpg",
+  帝龟: "a/a5/NH_Archelon_Museum.jpg",
+  腕龙: "1/14/NH_Brachiosaurus_Museum.jpg",
+  恐爪龙: "3/3b/NH_Deinonychus_Museum.jpg",
+  异齿龙: "d/d7/NH_Dimetrodon_Museum.jpg",
+  梁龙: "a/af/NH_Diplodocus_Museum.jpg",
+  禽龙: "7/78/NH_Iguanodon_Museum.jpg",
+  大角鹿: "3/34/NH_Megaloceros_Museum.jpg",
+  无齿翼龙: "8/8a/NH_Pteranodon_Museum.jpg",
+  风神翼龙: "c/c7/NH_Quetzalcoatlus_Museum.jpg",
+  长毛象: "3/3b/NH_Mammoth_Museum.jpg",
+  巨角犀: "d/dd/NH_Megacerops_Museum.jpg",
+  大眼鱼龙: "b/b9/NH_Ophthalmosaurus_Museum.jpg",
+  副栉龙: "d/d9/NH_Parasaurolophus_Museum.jpg",
+  双叶铃木龙: "a/a5/NH_Plesiosaurus_Museum.jpg",
+  剑齿虎: "3/33/NH_Sabertooth_Tiger_Museum.jpg",
+  棘龙: "1/18/NH_Spinosaurus_Museum.jpg",
+  暴龙: "3/39/NH_T._Rex_Museum.jpg",
+  三角龙: "5/5a/NH_Triceratops_Museum.jpg",
+};
+
+const FOSSIL_GAMEWITH_IMAGES = {
+  厚头龙: { file: "5f81bb0e6d3240299588902122348921.jpg", article: 193865 },
+  剑龙: { file: "bd392730c141a7419cc811afebd5dd46.jpg", article: 193856 },
+};
+
+function fossilPreviewImage(group) {
+  if (Object.hasOwn(FOSSIL_MUSEUM_IMAGES, group)) {
+    const path = FOSSIL_MUSEUM_IMAGES[group];
+    return {
+      image: `https://dodo.ac/np/images/${path}`,
+      source: `https://nookipedia.com/wiki/File:${path.split("/").at(-1)}`,
+      credit: "Nookipedia",
+    };
+  }
+  if (Object.hasOwn(FOSSIL_GAMEWITH_IMAGES, group)) {
+    const { file, article } = FOSSIL_GAMEWITH_IMAGES[group];
+    return {
+      image: `https://img.gamewith.jp/img/${file}`,
+      source: `https://gamewith.jp/atsumori/article/show/${article}`,
+      credit: "GameWith",
+    };
+  }
+  return null;
+}
+
 const $ = id => document.getElementById(id);
 const esc = escapeText;
 const BUILTIN = JSON.parse($("catalog").textContent);
@@ -1773,6 +1833,31 @@ function captureSchedule(months) {
     `<div class="event-value"><strong>${ranges.join("、")}</strong><small>${esc(hours)}</small></div>`).join("");
 }
 
+function fossilPreviewHTML(item, original) {
+  if (item.category !== "fossils" || !original?.series) return "";
+  const group = original.series;
+  const preview = fossilPreviewImage(group);
+  if (!preview) return "";
+  const parts = BUILTIN.items.filter(part => part.category === "fossils" && part.series === group);
+  return `<section class="fossil-preview" aria-labelledby="fossil-preview-title">
+    <div class="fossil-preview-heading">
+      <h3 id="fossil-preview-title">拼接预览</h3><span>${esc(group)} · ${parts.length} 个部件</span>
+    </div>
+    <figure class="fossil-display">
+      <img class="fossil-assembly-image" src="${preview.image}" alt="${esc(group)}完整化石在游戏中的展示外观" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <p class="fossil-image-fallback muted" hidden>暂时无法载入整套展示图。</p>
+      <figcaption>游戏内展示 · <a href="${preview.source}" target="_blank" rel="noopener">${preview.credit}</a></figcaption>
+    </figure>
+    <ul class="fossil-parts" aria-label="组成部件">${parts.map(part => {
+      const active = byId.get(part.id);
+      const name = esc(displayName(active ?? part));
+      if (part.id === item.id) return `<li><span aria-current="true">${name}</span></li>`;
+      if (!active) return `<li><span>${name}</span></li>`;
+      return `<li><button type="button" data-fossil-part="${esc(part.id)}">${name}</button></li>`;
+    }).join("")}</ul>
+  </section>`;
+}
+
 function renderDetail() {
   const item = byId.get(detailState.id);
   if (!item) { closeDetail(); return; }
@@ -1822,6 +1907,7 @@ function renderDetail() {
           ${swatches(candidate.colors)}${itemImage(item, candidate)}<span class="owned-check" aria-label="已拥有" hidden>✓</span>
         </button>`).join("")}</div>
     </div>` : ""}
+    ${fossilPreviewHTML(item, original)}
     <dl class="detail-fields">
       ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "))}
       ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
@@ -2120,6 +2206,12 @@ $("detail-content").addEventListener("click", event => {
     openWishlist(item, item.variants.find(variant => variant.id === detailState.variant), event.target.closest("#detail-purchase"));
     return;
   }
+  const fossilPart = event.target.closest("[data-fossil-part]");
+  if (fossilPart) {
+    const part = byId.get(fossilPart.dataset.fossilPart);
+    if (part) openItem(part.id, part.variants[0].id, detailTrigger);
+    return;
+  }
   const style = event.target.closest("[data-style]");
   if (!style) return;
   if (detailState.variant === style.dataset.style) return;
@@ -2133,6 +2225,10 @@ document.addEventListener("load", event => {
 }, true);
 document.addEventListener("error", event => {
   if (event.target.matches?.(".item-image")) event.target.hidden = true;
+  if (event.target.matches?.(".fossil-assembly-image")) {
+    event.target.hidden = true;
+    event.target.parentElement.querySelector(".fossil-image-fallback").hidden = false;
+  }
 }, true);
 $("export-owned").addEventListener("click", () => {
   downloadFile("动森拥有记录.json", JSON.stringify({ schema: 1, variants: [...owned].map(key => JSON.parse(key)) }), "application/json");

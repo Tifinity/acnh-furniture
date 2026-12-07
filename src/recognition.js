@@ -138,6 +138,7 @@ function setupRecognition() {
 
   function renderRows(focus) {
     results.innerHTML = rows.length ? rows.map(showRow).join("") : '<p class="muted">识别完成后，可以逐项核对，也可以手动补充。</p>';
+    syncLoadedImages(results);
     drawOverlay();
     $("scan-purchase").hidden = !rows.some(row => row.itemId && !row.added);
     renderCommit();
@@ -355,8 +356,24 @@ function setupRecognition() {
       if (event.target.checkValidity()) row.quantity = event.target.valueAsNumber;
       event.target.value = row.quantity;
     } else row[field] = event.target.value;
-    if (field === "itemId" || field === "variantId" || field === "include") renderRows(`[data-scan-field="${field}"]`);
-    else renderCommit();
+    if (field === "itemId" || field === "variantId") renderRows(`[data-scan-field="${field}"]`);
+    else {
+      if (field === "include") {
+        const header = $(`scan-row-${row.id}`)?.querySelector(".scan-row-header");
+        const badge = header?.querySelector(".muted");
+        const statusLabel = !row.include && (row.uncertain || !row.variantId) ? "待核对" : "";
+        if (badge) {
+          if (statusLabel) badge.textContent = statusLabel;
+          else badge.remove();
+        } else if (statusLabel && header) {
+          const span = document.createElement("span");
+          span.className = "muted";
+          span.textContent = statusLabel;
+          header.insertBefore(span, header.querySelector("input"));
+        }
+      }
+      renderCommit();
+    }
   });
   results.addEventListener("click", event => {
     const button = event.target.closest("[data-scan-action]");

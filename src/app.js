@@ -103,6 +103,7 @@ function syncPhoneFilters() {
 }
 
 function applyFilter(key, value) {
+  if (filters[key] === value) return;
   filters[key] = value;
   if (key === "category") {
     for (const chip of $("categories").querySelectorAll("button")) {
@@ -209,12 +210,17 @@ function swatches(colors, labels = false) {
   ).join("")}</span>`;
 }
 
+function cardRenderKey(item, variant, offer) {
+  return `${item.id}|${variant.id}|${offer?.id || ""}|${priceLabel(offer)}`;
+}
+
 function cardHTML(item, variant) {
   const marked = owned.has(ownedKey(item, variant));
   const offer = item.offers.find(entry => entry.channel === filters.channel) || item.offers[0];
   const name = displayName(item);
   const accessory = [item.size && sizeText(item), item.version].filter(Boolean).join(" · ");
-  return `<article class="card" data-catalog-item="${esc(item.id)}">
+  const key = cardRenderKey(item, variant, offer);
+  return `<article class="card" data-catalog-item="${esc(item.id)}" data-card-key="${esc(key)}">
     <button class="card-graphic" type="button" data-item="${esc(item.id)}" data-variant="${esc(variant.id)}" aria-controls="item-detail" aria-expanded="false" aria-label="查看${esc(name)}详情">
       <span class="card-kind">${esc(item.subtype || CATEGORY[item.category])}</span>
       ${footprint(item, variant)}${itemImage(item, variant)}
@@ -237,15 +243,55 @@ function cardHTML(item, variant) {
   </article>`;
 }
 
+function syncCardOwnership(card, item, variant) {
+  const marked = owned.has(ownedKey(item, variant));
+  const badge = card.querySelector(".card-owned");
+  if (badge) badge.hidden = !marked;
+  const ownBtn = card.querySelector(".card-own");
+  if (ownBtn) ownBtn.setAttribute("aria-pressed", String(marked));
+}
+
+function parseElement(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html.trim();
+  return tpl.content.firstElementChild;
+}
+
 function renderResults(animate = false) {
   const results = findResults(index, filters, owned);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   page = Math.min(page, pages);
   $("results-count").textContent = `${formatNumber.format(results.length)} 件物品`;
-  $("cards").classList.toggle("bubble-results", animate);
-  $("cards").innerHTML = results.length
-    ? results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ item, variant }) => cardHTML(item, variant)).join("")
-    : '<div class="empty"><strong>没有匹配的物品</strong><p class="muted">试试更短的名称，或清除部分筛选条件。</p></div>';
+  const container = $("cards");
+  if (!results.length) {
+    container.classList.remove("bubble-results");
+    container.innerHTML = '<div class="empty"><strong>没有匹配的物品</strong><p class="muted">试试更短的名称，或清除部分筛选条件。</p></div>';
+  } else {
+    const slice = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const existing = new Map();
+    for (const child of container.children) {
+      if (child.dataset?.cardKey) existing.set(child.dataset.cardKey, child);
+    }
+    let hasNewCard = false;
+    const nodes = slice.map(({ item, variant }) => {
+      const offer = item.offers.find(entry => entry.channel === filters.channel) || item.offers[0];
+      const key = cardRenderKey(item, variant, offer);
+      const reused = existing.get(key);
+      if (reused) {
+        syncCardOwnership(reused, item, variant);
+        return reused;
+      }
+      hasNewCard = true;
+      return parseElement(cardHTML(item, variant));
+    });
+    const sameOrder = nodes.length === container.children.length &&
+      nodes.every((node, idx) => container.children[idx] === node);
+    container.classList.toggle("bubble-results", Boolean(animate && hasNewCard));
+    if (!sameOrder) {
+      container.replaceChildren(...nodes);
+      syncLoadedImages(container);
+    }
+  }
   updateDetailSelection();
   $("pagination").innerHTML = pages > 1 ? `
     <button class="button outline" type="button" data-page="${page - 1}"${page === 1 ? " disabled" : ""}>上一页</button>
@@ -254,6 +300,9 @@ function renderResults(animate = false) {
 }
 
 function resetFilters() {
+  const isPristine = !filters.query && !filters.category && !filters.version && !filters.size &&
+    !filters.channel && !filters.theme && !filters.ownership && filters.sort === "name" && filters.colors.size === 0;
+  if (isPristine) return;
   Object.assign(filters, { query: "", category: "", version: "", size: "", channel: "", theme: "", ownership: "", sort: "name" });
   filters.colors.clear();
   updateOwnedBadge();
@@ -267,6 +316,7 @@ function resetFilters() {
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
+const loadedImagePaths = new Set();
 const desktop = matchMedia("(min-width: 960px)");
 const rawItems = new Map(BUILTIN.items.map(item => [item.id, item]));
 let detailTrigger = null;
@@ -278,9 +328,18 @@ function validImagePath(path) {
 function itemImage(item, variant, label = "", eager = false) {
   const original = rawItems.get(item.id)?.variants.find(candidate => candidate.id === variant.id);
   const path = validImagePath(variant.image) ? variant.image : original?.image;
-  return validImagePath(path)
-    ? `<img class="item-image" src="${imageHost}${esc(path)}" alt="${esc(label)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`
-    : "";
+  if (!validImagePath(path)) return "";
+  const cached = loadedImagePaths.has(path);
+  return `<img class="item-image" src="${imageHost}${esc(path)}" data-img-path="${esc(path)}" alt="${esc(label)}" ${cached ? "data-loaded" : (eager ? 'fetchpriority="high"' : 'loading="lazy"')} decoding="async" referrerpolicy="no-referrer">`;
+}
+
+function syncLoadedImages(root = document) {
+  for (const img of root.querySelectorAll(".item-image")) {
+    if (img.complete && img.naturalWidth > 0) {
+      img.dataset.loaded = "";
+      if (img.dataset.imgPath) loadedImagePaths.add(img.dataset.imgPath);
+    }
+  }
 }
 
 function footprint(item, variant) {
@@ -475,11 +534,52 @@ function renderDetail() {
     </dl>
     ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
   markDetailState(item, variant);
+  syncLoadedImages($("detail-content"));
   const current = $("detail-content").querySelector('.style-option[aria-pressed="true"]');
   if (current) {
     const tray = current.parentElement;
     tray.scrollLeft = current.offsetLeft - tray.offsetLeft - (tray.clientWidth - current.clientWidth) / 2;
   }
+}
+
+function updateDetailVariant(item, variant) {
+  const preview = $("detail-content").querySelector(".preview-image");
+  if (preview) {
+    preview.innerHTML = footprint(item, variant) + itemImage(item, variant, displayName(item), true);
+    syncLoadedImages(preview);
+  }
+  const pickerName = $("detail-content").querySelector(".style-picker-title > strong");
+  if (pickerName) pickerName.textContent = variantLabel(variant);
+  for (const button of $("detail-content").querySelectorAll("[data-style]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.style === variant.id));
+  }
+  const fields = $("detail-content").querySelector(".detail-fields");
+  if (fields) {
+    const colorRow = [...fields.children].find(row => row.querySelector("dt")?.textContent === "颜色");
+    const customize = [];
+    if (variant.bodyCustomize || variant.patternCustomize) {
+      customize.push(variant.kits !== null ? `工作台 · ${variant.kits} 个改造工具组` : "支持工作台改造");
+    }
+    if (variant.cyrus > 0) customize.push(`巴猎岛 · ${formatNumber.format(variant.cyrus)} 铃钱`);
+    const customRow = [...fields.children].find(row => row.querySelector("dt")?.textContent === "改色");
+    if ((!colorRow && variant.colors.length) || (!customRow && customize.length)) {
+      renderDetail();
+      return;
+    }
+    if (colorRow) {
+      if (variant.colors.length) {
+        colorRow.hidden = false;
+        colorRow.querySelector("dd").innerHTML = swatches(variant.colors, true);
+      } else colorRow.hidden = true;
+    }
+    if (customRow) {
+      if (customize.length) {
+        customRow.hidden = false;
+        customRow.querySelector("dd").textContent = customize.join("、");
+      } else customRow.hidden = true;
+    }
+  }
+  markDetailState(item, variant);
 }
 
 function updateDetailSelection() {
@@ -585,7 +685,16 @@ function toggleOwned() {
   markDetailState(item, variant);
   popBubbleSurface($("detail-badge"));
   if (!saved) $("variant-tally").textContent += " · 本次未保存，可导出记录";
-  renderResults();
+  if (filters.ownership) {
+    renderResults();
+  } else {
+    const card = $("cards").querySelector(`[data-catalog-item="${CSS.escape(item.id)}"]`);
+    const ownBtn = card?.querySelector(".card-own");
+    if (card && ownBtn?.dataset.variant === variant.id) {
+      card.querySelector(".card-owned").hidden = !marked;
+      ownBtn.setAttribute("aria-pressed", String(marked));
+    }
+  }
 }
 
 function toggleCardOwned(item, variant, button) {
@@ -757,13 +866,19 @@ $("detail-content").addEventListener("click", event => {
   const style = event.target.closest("[data-style]");
   if (!style) return;
   if (detailState.variant === style.dataset.style) return;
-  detailState.variant = style.dataset.style;
-  renderDetail();
+  const item = byId.get(detailState.id);
+  const variant = item?.variants.find(candidate => candidate.id === style.dataset.style);
+  if (!item || !variant) return;
+  detailState.variant = variant.id;
+  updateDetailVariant(item, variant);
   popBubbleSurface($("detail-content").querySelector(".preview-image"));
-  $("detail-content").querySelector('.style-option[aria-pressed="true"]')?.focus({ preventScroll: true });
+  style.focus({ preventScroll: true });
 });
 document.addEventListener("load", event => {
-  if (event.target.matches?.(".item-image")) event.target.dataset.loaded = "";
+  if (event.target.matches?.(".item-image")) {
+    event.target.dataset.loaded = "";
+    if (event.target.dataset.imgPath) loadedImagePaths.add(event.target.dataset.imgPath);
+  }
 }, true);
 document.addEventListener("error", event => {
   if (event.target.matches?.(".item-image, .chip-icon-img")) event.target.hidden = true;

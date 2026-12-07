@@ -167,11 +167,21 @@ function renderWishlist() {
 
 function renderWishlistContents(group) {
   $("budget").hidden = !group;
+  const container = $("list-lines");
   if (!group) {
-    $("list-lines").innerHTML = '<div class="empty"><strong>还没有采购分区</strong><p class="muted">添加分区后即可加入物品。</p></div>';
+    container.innerHTML = '<div class="empty"><strong>还没有采购分区</strong><p class="muted">添加分区后即可加入物品。</p></div>';
     return;
   }
-  $("list-lines").innerHTML = group.lines.length ? group.lines.map(line => {
+  if (!group.lines.length) {
+    container.innerHTML = '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从物品详情选择「加入清单」。</p></div>';
+    renderBudget(group);
+    return;
+  }
+  const existing = new Map();
+  for (const child of container.children) {
+    if (child.dataset?.lineKey) existing.set(child.dataset.lineKey, child);
+  }
+  const nodes = group.lines.map(line => {
     const item = byId.get(line.itemId);
     const variant = item?.variants.find(choice => choice.id === line.variantId);
     const selectedOffer = item?.offers.find(offer => offer.id === line.offerId);
@@ -180,13 +190,24 @@ function renderWishlistContents(group) {
     const artItem = variant ? item : original;
     const name = item ? displayName(item) : line.name;
     const custom = { kits: "工作台改色", cyrus: "巴猎岛改色" }[line.custom];
+    const lineKey = `${line.id}|${line.itemId}|${line.variantId}|${line.custom}|${Boolean(variant)}`;
+    const reused = existing.get(lineKey);
+    if (reused) {
+      const qtyInput = reused.querySelector('input[type="number"]');
+      if (qtyInput && qtyInput.value !== String(line.quantity)) qtyInput.value = String(line.quantity);
+      const offerSelect = reused.querySelector("select");
+      if (offerSelect && offerSelect.value !== line.offerId) offerSelect.value = line.offerId;
+      const unitPrice = reused.querySelector(".purchase-unit-price");
+      if (unitPrice) unitPrice.textContent = purchasePriceNote(selectedOffer);
+      return reused;
+    }
     const details = [
       imageVariant && variantLabel(imageVariant),
       artItem?.size && sizeText(artItem),
       custom,
       !variant && "当前图鉴缺少此款式",
     ];
-    return `<article class="list-line" data-line="${esc(line.id)}">
+    return parseElement(`<article class="list-line" data-line="${esc(line.id)}" data-line-key="${esc(lineKey)}">
       ${purchaseItemCard(name, artItem, imageVariant, details, purchasePriceNote(selectedOffer))}
       <button type="button" class="button quiet remove-line" aria-label="移除${esc(name)}">移除</button>
       <div class="line-controls">
@@ -194,8 +215,14 @@ function renderWishlistContents(group) {
         ${item ? `<select aria-label="${esc(name)}获取渠道">
           ${!selectedOffer ? option(line.offerId, "原渠道待核实", true) : ""}
           ${item.offers.map(offer => option(offer.id, offer.label, line.offerId === offer.id)).join("")}</select>` : ""}
-      </div></article>`;
-  }).join("") : '<div class="empty"><strong>分区里还没有物品</strong><p class="muted">从物品详情选择「加入清单」。</p></div>';
+      </div></article>`);
+  });
+  const sameOrder = nodes.length === container.children.length &&
+    nodes.every((node, idx) => container.children[idx] === node);
+  if (!sameOrder) {
+    container.replaceChildren(...nodes);
+    syncLoadedImages(container);
+  }
   renderBudget(group);
 }
 
@@ -226,6 +253,7 @@ function openWishlist(item, variant, trigger) {
   if (pendingPurchase) {
     $("purchase-item").innerHTML = purchaseItemCard(displayName(item), item, variant,
       [variantLabel(variant), item.size && sizeText(item)]);
+    syncLoadedImages($("purchase-item"));
     const preferred = item.offers.find(offer => offer.channel === filters.channel) || item.offers[0];
     $("offer-choice").innerHTML = item.offers.map(offer => option(offer.id, offerLabel(offer), offer === preferred)).join("");
     const custom = [option("", "无需改色")];

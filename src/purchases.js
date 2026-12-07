@@ -112,6 +112,26 @@ function renderBudget(group) {
     ${unknown ? `<p class="muted">${formatNumber.format(unknown)} 件物品的获取成本待核实，未计入总额。</p>` : ""}`;
 }
 
+function addPurchaseLines(group, additions) {
+  const lines = group.lines.map(line => ({ ...line }));
+  for (const { itemId, variantId, offerId, quantity, custom } of additions) {
+    const item = byId.get(itemId);
+    if (!item?.variants.some(variant => variant.id === variantId) || !item.offers.some(offer => offer.id === offerId)) {
+      throw new Error("物品或款式已变更，请重新选择。");
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 9999) throw new Error("数量需为 1 至 9999 的整数。");
+    const matching = lines.find(line =>
+      line.itemId === itemId && line.variantId === variantId && line.offerId === offerId && line.custom === custom);
+    if ((matching?.quantity || 0) + quantity > 9999 || !matching && lines.length >= 5000) {
+      throw new Error("超过分区容量或单条 9999 件的数量上限。");
+    }
+    if (matching) matching.quantity += quantity;
+    else lines.push({ id: newId(), itemId, name: displayName(item), variantId, offerId, quantity, custom });
+  }
+  group.lines = lines;
+  wishlist.active = group.id;
+}
+
 function purchasePriceNote(offer) {
   if (!offer || offer.price === null) return "";
   return offer.price === 0 ? " · 免费" : ` · 单价 ${priceLabel(offer)}`;
@@ -390,20 +410,16 @@ function setupWishlist() {
     const amount = $("quantity").valueAsNumber;
     const offerId = $("offer-choice").value;
     const custom = $("custom-choice").value;
-    if (!group || !item?.variants.some(variant => variant.id === variantId) || !item.offers.some(offer => offer.id === offerId)) {
+    if (!group || !item) {
       $("wishlist-status").textContent = "物品或分区已变更，请重新选择。";
       return;
     }
-    if (!Number.isInteger(amount) || amount < 1 || amount > 9999) return;
-    const matching = group.lines.find(line =>
-      line.itemId === itemId && line.variantId === variantId && line.offerId === offerId && line.custom === custom);
-    if ((matching?.quantity || 0) + amount > 9999 || !matching && group.lines.length >= 5000) {
-      $("wishlist-status").textContent = "超过分区容量或单条 9999 件的数量上限。";
+    try {
+      addPurchaseLines(group, [{ itemId, variantId, offerId, quantity: amount, custom }]);
+    } catch (error) {
+      $("wishlist-status").textContent = error.message;
       return;
     }
-    if (matching) matching.quantity += amount;
-    else group.lines.push({ id: newId(), itemId, name: displayName(item), variantId, offerId, quantity: amount, custom });
-    wishlist.active = group.id;
     pendingPurchase = null;
     $("add-purchase").hidden = true;
     saveWishlist(`已将 ${amount} 件${displayName(item)}加入${group.name}。`);

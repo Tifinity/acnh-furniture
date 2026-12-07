@@ -427,7 +427,7 @@ def build_html(pack):
     substitutions = {
         "STYLE": (source / "style.css").read_text(),
         "APP": "\n".join((source / part).read_text() for part in (
-            "catalog.js", "motion.js", "purchases.js", "fossil-previews.js", "app.js"
+            "catalog.js", "motion.js", "purchases.js", "recognition.js", "fossil-previews.js", "app.js"
         )),
         "DATA": payload,
     }

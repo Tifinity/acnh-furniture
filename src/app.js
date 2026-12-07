@@ -7,6 +7,23 @@ const dataInputs = ["ownership", "version", "size", "channel", "theme", "sort"];
 const phone = matchMedia("(max-width: 760px)");
 const phoneSelects = [...document.querySelectorAll("[data-phone-filter]")];
 const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+const CATEGORY_ICON = {
+  "": "🍃", furniture: "🛋️", small: "🪴", wall: "🖼️", ceiling: "💡",
+  wallpaper: "🎨", flooring: "🪵", rug: "🧶", clothing: "👕",
+  fossils: "🦴", creatures: "🐾", fish: "🐟", insects: "🦋", sea: "🐚", plants: "🌷",
+};
+
+function updateFilterCount() {
+  const count = [filters.ownership, filters.version, filters.size, filters.channel, filters.theme].filter(Boolean).length
+    + (filters.colors.size ? 1 : 0);
+  const badge = $("filter-active-count");
+  if (badge) {
+    badge.hidden = count === 0;
+    badge.textContent = String(count);
+  }
+  const reset = $("reset");
+  if (reset) reset.toggleAttribute("data-has-filters", count > 0 || Boolean(filters.category) || Boolean(filters.query));
+}
 
 function readOwned(value) {
   if (value?.schema !== 1 || !Array.isArray(value.variants) || value.variants.length > 150000 ||
@@ -70,6 +87,7 @@ function syncPhoneFilters() {
   const color = $("phone-color-toggle");
   color.toggleAttribute("data-active", filters.colors.size > 0);
   color.firstElementChild.textContent = filters.colors.size ? `颜色 ${filters.colors.size}` : "颜色";
+  updateFilterCount();
 }
 
 function applyFilter(key, value) {
@@ -149,7 +167,7 @@ function setPack(newPack, imported = false) {
   const listCategories = [["", "全部", pack.items.length], ...Object.entries(FILTER_CATEGORIES)
     .filter(([key]) => groups.has(key)).map(([key, label]) => [key, label, groups.get(key)])];
   $("categories").innerHTML = listCategories.map(([key, label, count]) =>
-    `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${label}<small>${formatNumber.format(count)}</small></button>`
+    `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}"><span class="chip-icon" aria-hidden="true">${CATEGORY_ICON[key] || "🍃"}</span><span>${label}</span><small>${formatNumber.format(count)}</small></button>`
   ).join("");
   for (const select of phoneSelects) {
     const key = select.dataset.phoneFilter;
@@ -425,22 +443,22 @@ function renderDetail() {
     </div>` : ""}
     ${fossilPreviewHTML(item, original)}
     <dl class="detail-fields">
-      ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "))}
+      ${detailRow("购", "购买价", [purchase, catalogLabels[catalogStatus]].filter(Boolean).map(esc).join(" · "), "buy-row")}
       ${detailRow("铃", "收购价", item.sell !== null ? `${formatNumber.format(item.sell)} 铃钱` : "", "price-row")}
-      ${detailRow("分", "快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "")}
-      ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")))}
+      ${detailRow("分", "快乐家协会基础分", points != null ? `${formatNumber.format(points)} 分` : "", "hha-row")}
+      ${detailRow("家", "快乐家协会主题", esc(item.themes.join("、")), "hha-row")}
       ${detailRow("色", "颜色", variant.colors.length ? displayColors : "")}
       ${detailRow("源", "来源", item.offers.map(offer => esc(offer.label)).join("、"))}
       ${capture ? [
-        detailRow("地", "捕捉地点", esc(capture.location)),
-        detailRow("影", "鱼影", esc(capture.shadow)),
-        detailRow("天", "天气", esc(capture.weather)),
-        detailRow("北", "北半球出没", captureSchedule(capture.north)),
-        detailRow("南", "南半球出没", captureSchedule(capture.south)),
+        detailRow("地", "捕捉地点", esc(capture.location), "capture-row"),
+        detailRow("影", "鱼影", esc(capture.shadow), "capture-row"),
+        detailRow("天", "天气", esc(capture.weather), "capture-row"),
+        detailRow("北", "北半球出没", captureSchedule(capture.north), "capture-row"),
+        detailRow("南", "南半球出没", captureSchedule(capture.south), "capture-row"),
       ].join("") : ""}
-      ${detailRow("期", "活动", events.map(eventHTML).join(""))}
-      ${detailRow("制", "DIY 材料", materials)}
-      ${detailRow("改", "改色", esc(customize.join("、")))}
+      ${detailRow("期", "活动", events.map(eventHTML).join(""), "event-row")}
+      ${detailRow("制", "DIY 材料", materials, "diy-row")}
+      ${detailRow("改", "改色", esc(customize.join("、")), "diy-row")}
       ${detailRow("系", item.category === "fossils" ? "化石组合" : "系列", esc(item.series))}
     </dl>
     ${[item.notes, ...notes].filter(Boolean).map(note => `<p class="detail-notes">${esc(note)}</p>`).join("")}`;
@@ -635,6 +653,7 @@ async function previewImport(file) {
 $("search-form").addEventListener("submit", event => event.preventDefault());
 $("query").addEventListener("input", event => {
   filters.query = event.target.value;
+  updateFilterCount();
   page = 1;
   renderResults();
 });
@@ -801,9 +820,25 @@ window.visualViewport?.addEventListener("resize", positionPhoneDock);
 window.visualViewport?.addEventListener("scroll", positionPhoneDock);
 $("query").addEventListener("focus", positionPhoneDock);
 $("query").addEventListener("blur", positionPhoneDock);
+const scrollTopBtn = $("scroll-top");
+if (scrollTopBtn) {
+  let scrollTick = false;
+  window.addEventListener("scroll", () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+      scrollTopBtn.hidden = window.scrollY < 420;
+      scrollTick = false;
+    });
+  }, { passive: true });
+  scrollTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
+  });
+}
 placePhoneControls();
 setupWishlist();
 setPack(BUILTIN);
+setupRecognition();
 dataStorage("get").then(saved => {
   if (saved && selectedData === null) setPack(validatePack(saved), true);
 }).catch(() => {});

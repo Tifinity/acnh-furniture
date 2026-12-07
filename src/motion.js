@@ -6,10 +6,10 @@ function popBubbleSurface(element) {
     if (animation.id === "catalogue-bubble-pop") animation.cancel();
   }
   const motion = element.animate([
-    { opacity: .72, translate: "0 5px", scale: .975 },
-    { opacity: 1, translate: "0 -1px", scale: 1.012, offset: .66 },
+    { opacity: .76, translate: "0 6px", scale: .94 },
+    { opacity: 1, translate: "0 -2px", scale: 1.03, offset: .62 },
     { opacity: 1, translate: "0 0", scale: 1 },
-  ], { duration: 280, easing: "cubic-bezier(.2, .7, .32, 1)" });
+  ], { duration: 310, easing: "cubic-bezier(.22, .85, .36, 1.18)" });
   motion.id = "catalogue-bubble-pop";
 }
 

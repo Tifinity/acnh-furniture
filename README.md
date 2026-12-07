@@ -20,6 +20,28 @@ python3 -m http.server 8841 --bind 127.0.0.1 --directory docs
 
 打开 [本地页面](http://127.0.0.1:8841/)。拥有标记保存在当前浏览器。数据管理可下载离线版、导入和导出兼容的图鉴 JSON 或 CSV，也可单独备份或合并拥有记录。换浏览器或打开离线文件时，可用拥有记录备份迁移。
 
+### 本地截图识别
+
+在项目根目录新建 `.env`，填入 MiniMax 的订阅 Key。默认使用中国站的 `MiniMax-M3`。若你的订阅授权的是 M3.1 Flash，把模型改为 `MiniMax-M3.1-Flash`。国际站 Key 配 `https://api.minimax.io/v1`。
+
+```dotenv
+MINIMAX_API_KEY=在本机填入你的订阅Key
+MINIMAX_MODEL=MiniMax-M3
+MINIMAX_BASE_URL=https://api.minimax.cn/v1
+```
+
+使用 Node.js 22 或更新版本运行。若之前用 Python 启动了同一端口，先关闭原来的进程。
+
+```sh
+node --env-file=.env server/local.mjs
+```
+
+打开 [本地图鉴](http://127.0.0.1:8841/) 的「截图识别」。选择 JPEG、PNG 或 WebP，可在图上框选游戏区域。点击「开始识别」后，截图的选定区域会发给 MiniMax。点击标框可跳到对应结果，核对款式、渠道和数量后加入目标采购分区。栅栏、竹桩等图鉴外物件可在结果里查看。也可以手动搜索图鉴来补项。
+
+本地服务监听 `127.0.0.1`。Key 保存在本机 `.env`，该文件已被 Git 忽略。GitHub Pages 和下载的 HTML 提供静态图鉴。截图识别接口由本地服务启用。
+
+### 更新图鉴数据
+
 数据更新使用 Python 3.10 以上及 curl。原始 CSV 保存在忽略提交的 `.cache/`。
 
 ```sh

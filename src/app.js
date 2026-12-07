@@ -272,6 +272,7 @@ function markDetailState(item, variant) {
     button.classList.toggle("marked", owned.has(ownedKey(item, candidate)));
     button.querySelector(".owned-check").hidden = !button.classList.contains("marked");
   }
+  updateFossilParts(item);
 }
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -329,28 +330,47 @@ function captureSchedule(months) {
     `<div class="event-value"><strong>${ranges.join("、")}</strong><small>${esc(hours)}</small></div>`).join("");
 }
 
+function updateFossilParts(item) {
+  const container = $("fossil-parts");
+  if (!container) return;
+  const group = rawItems.get(item.id).series;
+  const ownedParts = [];
+  const missingParts = [];
+  for (const part of BUILTIN.items) {
+    if (part.category !== "fossils" || part.series !== group) continue;
+    const active = byId.get(part.id);
+    const entry = active ?? part;
+    const name = esc(displayName(entry));
+    const marked = entry.variants.some(variant => owned.has(ownedKey(entry, variant)));
+    const parts = marked ? ownedParts : missingParts;
+    const control = part.id === item.id ? `<span aria-current="true">${name}</span>` : active
+      ? `<button type="button" data-fossil-part="${esc(part.id)}">${name}</button>` : `<span>${name}</span>`;
+    parts.push(`<li>${control}</li>`);
+  }
+  container.innerHTML = [
+    ["owned", "已拥有", ownedParts, "暂无已拥有部件"],
+    ["missing", "未拥有", missingParts, "已集齐这套化石"],
+  ].map(([status, label, parts, empty]) => `<section class="fossil-part-group ${status}" aria-labelledby="fossil-${status}-title">
+    <h4 id="fossil-${status}-title">${label} <span>${parts.length} 件</span></h4>
+    ${parts.length ? `<ul class="fossil-parts">${parts.join("")}</ul>` : `<p>${empty}</p>`}
+  </section>`).join("");
+}
+
 function fossilPreviewHTML(item, original) {
   if (item.category !== "fossils" || !original?.series) return "";
   const group = original.series;
   const preview = fossilPreviewImage(group);
   if (!preview) return "";
-  const parts = BUILTIN.items.filter(part => part.category === "fossils" && part.series === group);
   return `<section class="fossil-preview" aria-labelledby="fossil-preview-title">
     <div class="fossil-preview-heading">
-      <h3 id="fossil-preview-title">拼接预览</h3><span>${esc(group)} · ${parts.length} 个部件</span>
+      <h3 id="fossil-preview-title">拼接预览</h3><span>${esc(group)}</span>
     </div>
     <figure class="fossil-display">
       <img class="fossil-assembly-image" src="${preview.image}" alt="${esc(group)}完整化石在游戏中的展示外观" loading="lazy" decoding="async" referrerpolicy="no-referrer">
       <p class="fossil-image-fallback muted" hidden>暂时无法载入整套展示图。</p>
       <figcaption>游戏内展示 · <a href="${preview.source}" target="_blank" rel="noopener">${preview.credit}</a></figcaption>
     </figure>
-    <ul class="fossil-parts" aria-label="组成部件">${parts.map(part => {
-      const active = byId.get(part.id);
-      const name = esc(displayName(active ?? part));
-      if (part.id === item.id) return `<li><span aria-current="true">${name}</span></li>`;
-      if (!active) return `<li><span>${name}</span></li>`;
-      return `<li><button type="button" data-fossil-part="${esc(part.id)}">${name}</button></li>`;
-    }).join("")}</ul>
+    <div class="fossil-part-groups" id="fossil-parts"></div>
   </section>`;
 }
 

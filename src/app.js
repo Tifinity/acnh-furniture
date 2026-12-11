@@ -181,7 +181,7 @@ function setPack(newPack, imported = false) {
     .filter(([key]) => groups.has(key)).map(([key, label]) => [key, label, groups.get(key)])];
   $("categories").innerHTML = listCategories.map(([key, label, count]) => {
     const icon = CATEGORY_ICON[key];
-    return `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${icon ? `<img class="chip-icon-img" src="${imageHost}${icon}" alt="" aria-hidden="true" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : ""}<span>${label}</span><small>${formatNumber.format(count)}</small></button>`;
+    return `<button type="button" class="chip" data-category="${key}" aria-pressed="${key === filters.category}">${icon ? `<img class="chip-icon-img" src="${catalogImageURL(imageHost + icon)}" alt="" aria-hidden="true" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : ""}<span>${label}</span><small>${formatNumber.format(count)}</small></button>`;
   }).join("");
   for (const select of phoneSelects) {
     const key = select.dataset.phoneFilter;
@@ -316,7 +316,10 @@ function resetFilters() {
 }
 
 const imageHost = "https://nh-cdn.catalogue.ac/";
-const loadedImagePaths = new Set();
+const catalogImageSelector = ".item-image, .chip-icon-img, .fossil-assembly-image";
+const imageRetryDelays = [800, 3000];
+const imageRetries = new WeakMap();
+const recoveredImageURLs = new Map();
 const desktop = matchMedia("(min-width: 960px)");
 const rawItems = new Map(BUILTIN.items.map(item => [item.id, item]));
 let detailTrigger = null;
@@ -325,20 +328,67 @@ function validImagePath(path) {
   return typeof path === "string" && /^[\w-]+\/[\w-]+\.png$/.test(path);
 }
 
+function catalogImageURL(source) {
+  return esc(recoveredImageURLs.get(new URL(source, document.baseURI).href) ?? source);
+}
+
 function itemImage(item, variant, label = "", eager = false) {
   const original = rawItems.get(item.id)?.variants.find(candidate => candidate.id === variant.id);
   const path = validImagePath(variant.image) ? variant.image : original?.image;
   if (!validImagePath(path)) return "";
-  const cached = loadedImagePaths.has(path);
-  return `<img class="item-image" src="${imageHost}${esc(path)}" data-img-path="${esc(path)}" alt="${esc(label)}" ${cached ? "data-loaded" : (eager ? 'fetchpriority="high"' : 'loading="lazy"')} decoding="async" referrerpolicy="no-referrer">`;
+  return `<img class="item-image" src="${catalogImageURL(imageHost + path)}" alt="${esc(label)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`;
+}
+
+function setFossilImageFallback(img, failed) {
+  if (img.classList.contains("fossil-assembly-image")) {
+    img.parentElement.querySelector(".fossil-image-fallback").hidden = !failed;
+  }
+}
+
+function markImageLoaded(img) {
+  const state = imageRetries.get(img);
+  if (state?.attempts) {
+    const original = new URL(img.src);
+    original.searchParams.delete("acnh-retry");
+    recoveredImageURLs.set(original.href, img.src);
+  }
+  clearTimeout(state?.timer);
+  imageRetries.delete(img);
+  delete img.dataset.imageFailed;
+  img.dataset.loaded = "";
+  img.hidden = false;
+  setFossilImageFallback(img, false);
 }
 
 function syncLoadedImages(root = document) {
   for (const img of root.querySelectorAll(".item-image")) {
-    if (img.complete && img.naturalWidth > 0) {
-      img.dataset.loaded = "";
-      if (img.dataset.imgPath) loadedImagePaths.add(img.dataset.imgPath);
-    }
+    if (img.complete && img.naturalWidth > 0) markImageLoaded(img);
+  }
+}
+
+function scheduleImageRetry(img, resumed = false) {
+  const state = imageRetries.get(img);
+  if (state.timer || document.hidden || !navigator.onLine) return;
+  if (resumed) state.attempts = 0;
+  const delay = imageRetryDelays[state.attempts];
+  if (delay === undefined) return;
+  state.timer = setTimeout(() => {
+    state.timer = 0;
+    if (!img.isConnected || document.hidden || !navigator.onLine) return;
+    state.attempts += 1;
+    delete img.dataset.imageFailed;
+    // Force a fresh request after a browser- or CDN-cached failure.
+    const url = new URL(img.src);
+    url.searchParams.set("acnh-retry", Date.now());
+    img.loading = "eager";
+    img.src = url.href;
+  }, delay + Math.random() * 400);
+}
+
+function retryFailedImages() {
+  if (document.hidden || !navigator.onLine) return;
+  for (const img of document.querySelectorAll("img[data-image-failed]")) {
+    scheduleImageRetry(img, true);
   }
 }
 
@@ -455,7 +505,7 @@ function fossilPreviewHTML(item, original) {
       <h3 id="fossil-preview-title">拼接预览</h3><span>${esc(group)}</span>
     </div>
     <figure class="fossil-display">
-      <img class="fossil-assembly-image" src="${preview.image}" alt="${esc(group)}完整化石在游戏中的展示外观" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <img class="fossil-assembly-image" src="${catalogImageURL(preview.image)}" alt="${esc(group)}完整化石在游戏中的展示外观" loading="lazy" decoding="async" referrerpolicy="no-referrer">
       <p class="fossil-image-fallback muted" hidden>暂时无法载入整套展示图。</p>
       <figcaption>游戏内展示 · <a href="${preview.source}" target="_blank" rel="noopener">${preview.credit}</a></figcaption>
     </figure>
@@ -875,18 +925,24 @@ $("detail-content").addEventListener("click", event => {
   style.focus({ preventScroll: true });
 });
 document.addEventListener("load", event => {
-  if (event.target.matches?.(".item-image")) {
-    event.target.dataset.loaded = "";
-    if (event.target.dataset.imgPath) loadedImagePaths.add(event.target.dataset.imgPath);
-  }
+  const img = event.target;
+  if (img.matches?.(catalogImageSelector) && img.naturalWidth > 0) markImageLoaded(img);
 }, true);
 document.addEventListener("error", event => {
-  if (event.target.matches?.(".item-image, .chip-icon-img")) event.target.hidden = true;
-  if (event.target.matches?.(".fossil-assembly-image")) {
-    event.target.hidden = true;
-    event.target.parentElement.querySelector(".fossil-image-fallback").hidden = false;
-  }
+  const img = event.target;
+  if (!img.matches?.(catalogImageSelector)) return;
+  delete img.dataset.loaded;
+  img.dataset.imageFailed = "";
+  img.hidden = true;
+  setFossilImageFallback(img, true);
+  if (!imageRetries.has(img)) imageRetries.set(img, { attempts: 0, timer: 0 });
+  scheduleImageRetry(img);
 }, true);
+document.addEventListener("visibilitychange", retryFailedImages);
+window.addEventListener("online", retryFailedImages);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) retryFailedImages();
+});
 $("export-owned").addEventListener("click", () => {
   downloadFile("动森拥有记录.json", JSON.stringify({ schema: 1, variants: [...owned].map(key => JSON.parse(key)) }), "application/json");
 });
